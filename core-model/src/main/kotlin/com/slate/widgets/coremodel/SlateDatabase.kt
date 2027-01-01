@@ -3,6 +3,9 @@ package com.slate.widgets.coremodel
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 
 @Database(
     entities = [Widget::class, WidgetInstance::class, WidgetInput::class, WidgetVersion::class],
@@ -37,7 +40,6 @@ abstract class SlateDatabase : RoomDatabase() {
 
 @TypeConverters
 class Converters {
-    import kotlinx.serialization.json.Json
 
     @androidx.room.TypeConverter
     fun listToJson(list: List<String>?): String? = if (list == null) null else Json.encodeToString(list)
