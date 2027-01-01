@@ -10,7 +10,7 @@ import java.util.UUID
 
 @Entity(
     tableName = "widgets",
-    indices = [Index("name"), Index("updatedAt")]
+    indices = [Index("name"), Index("updated_at")]
 )
 data class Widget(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
@@ -35,7 +35,7 @@ data class Widget(
 
 @Entity(
     tableName = "widget_instances",
-    indices = [Index("widgetId"), Index("instanceId")]
+    indices = [Index("widget_id"), Index("instance_id")]
 )
 data class WidgetInstance(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
@@ -51,7 +51,7 @@ data class WidgetInstance(
 
 @Entity(
     tableName = "widget_inputs",
-    indices = [Index("instanceId")]
+    indices = [Index("instance_id")]
 )
 data class WidgetInput(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
@@ -64,7 +64,7 @@ data class WidgetInput(
 
 @Entity(
     tableName = "widget_versions",
-    indices = [Index("widgetId"), Index("createdAt")]
+    indices = [Index("widget_id"), Index("created_at")]
 )
 data class WidgetVersion(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
