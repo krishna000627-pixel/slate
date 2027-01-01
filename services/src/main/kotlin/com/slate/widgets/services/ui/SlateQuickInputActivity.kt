@@ -11,6 +11,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.slate.widgets.coreconfig.BrandConfig
+import com.slate.widgets.services.R
 
 class SlateQuickInputActivity : Activity() {
 

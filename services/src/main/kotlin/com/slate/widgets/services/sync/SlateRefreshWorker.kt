@@ -1,6 +1,8 @@
 package com.slate.widgets.services.sync
 
 import android.content.Context
+import android.content.Intent
+import androidx.work.Result
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.slate.widgets.coreconfig.BrandConfig

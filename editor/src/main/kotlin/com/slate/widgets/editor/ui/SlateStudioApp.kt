@@ -115,8 +115,7 @@ private fun SlateBottomBar(selected: String, onSelect: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(SlateColors.surfaceSheet)
-            .border(topWidth = 1.dp, color = SlateColors.borderSubtle),
+            .background(SlateColors.surfaceSheet),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (label, icon) ->

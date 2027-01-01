@@ -49,7 +49,9 @@ class SlateMediaListenerService : NotificationListenerService() {
     }
 
     private fun isMediaNotification(sbn: StatusBarNotification): Boolean {
-        val style = sbn.notification?.style?.javaClass?.name ?: return false
-        return style.contains("Media") || style.contains("media")
+        val category = sbn.notification?.category
+        val template = sbn.notification?.extras?.getCharSequence(android.app.Notification.EXTRA_TEMPLATE)?.toString() ?: ""
+        return category == android.app.Notification.CATEGORY_TRANSPORT ||
+            template.contains("MediaStyle", ignoreCase = true)
     }
 }
