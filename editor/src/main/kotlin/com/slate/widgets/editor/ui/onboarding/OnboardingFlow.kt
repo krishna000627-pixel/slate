@@ -1,4 +1,47 @@
 package com.slate.widgets.editor.ui.onboarding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import com.slate.widgets.editor.ui.theme.SlateCard
+import com.slate.widgets.editor.ui.theme.SlateTheme
+import com.slate.widgets.editor.ui.components.MotionBadge
+import com.slate.widgets.editor.ui.components.SegmentedPill
+import com.slate.widgets.editor.ui.components.FilterChipRow
+import com.slate.widgets.editor.ui.components.WidgetShowcaseCard
+import com.slate.widgets.editor.ui.components.CollectionCollageCard
+import com.slate.widgets.editor.ui.components.WidgetInfoCard
+import com.slate.widgets.editor.ui.components.SlateBottomBar
+import com.slate.widgets.editor.ui.components.SizeSelectorRow
+import com.slate.widgets.editor.ui.theme.MeshBackdrop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -85,7 +128,7 @@ fun OnboardingFlow(
                 verticalAlignment = androidx.compose.foundation.layout.Alignment.CenterVertically
             ) {
                 Text(text = "Slate", style = headlineLarge, color = accentLavender)
-                TextButton(onClick = { onFinished() }) {
+                Button(onClick = { onFinished() }) {
                     Text(text = "Skip", style = labelLarge)
                 }
             }
@@ -122,7 +165,7 @@ fun OnboardingFlow(
             // Pager dots
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = androidx.compose.foundation.layout.HorizontalArrangement.center,
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 (0 until totalPages).forEach { i ->
@@ -171,7 +214,7 @@ private fun WelcomeHeroPage(onNext: () -> Unit) {
         Spacer(modifier = Modifier.height(24.dp))
         PillButton(text = "Get started", onClick = onNext, modifier = Modifier.width(200.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        TextButton(onClick = onNext) {
+        Button(onClick = onNext) {
             Text(text = "I already have an account", style = labelLarge)
         }
     }
@@ -289,13 +332,12 @@ private fun PillButton(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier
+            .clickable { onClick() }
+            .background(accentLavender, RoundedCornerShape(999.dp))
+            .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(text = text, style = labelLarge, color = onPrimary)
     }
-        .background(accentLavender, SlateShape.pill)
 }
-
-@Composable
-private fun Spacer(modifier: Modifier = Modifier) = androidx.compose.foundation.layout.Spacer(modifier = modifier)
