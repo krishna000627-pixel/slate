@@ -1,0 +1,130 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.slate.widgets"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.slate.widgets"
+        minSdk = 31
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        vector {
+            useDefaultPackaging = true
+        }
+    }
+
+    signingConfigs {
+        release {
+            // Signed via environment variables (mapped from GitHub Secrets in CI).
+            // Locally, place slate-release.keystore at the project root and set
+            // SLATE_RELEASE_* env vars, or they fall back to the defaults below.
+            storeFile = file(System.env.SLATE_RELEASE_STORE_FILE ?: "slate-release.keystore")
+            storePassword = System.env.SLATE_RELEASE_STORE_PASSWORD ?: "SlateReleaseStore123"
+            keyAlias = System.env.SLATE_RELEASE_KEY_ALIAS ?: "slate-release"
+            keyPassword = System.env.SLATE_RELEASE_KEY_PASSWORD ?: "SlateReleaseStore123"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig signingConfigs.release
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.6.0"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+        main.java.srcDirs += "src/main/aidl"
+        main.res.srcDirs += "src/main/res"
+        main.manifest.srcFile("src/main/AndroidManifest.xml")
+    }
+}
+
+dependencies {
+    implementation(project(":core-config"))
+    implementation(project(":core-model"))
+    implementation(project(":data-bridge"))
+    implementation(project(":widget-engine"))
+    implementation(project(":services"))
+    implementation(project(":linter"))
+    implementation(project(":editor"))
+
+    // Compose BOM & UI
+    implementation(platform("androidx.compose:compose-bom:2024.01.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.8.2")
+
+    // Hilt DI
+    implementation("com.google.dagger:hilt-android:2.50")
+    kapt("com.google.dagger:hilt-android-compiler:2.50")
+
+    // AppWidgets
+    implementation("androidx.appwidget:appwidget:1.0.0")
+
+    // Lifecycle
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
+
+    // Testing
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+kapt {
+    correctErrorTypes = true
+}
+
+android {
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+}

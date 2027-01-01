@@ -1,0 +1,258 @@
+package com.slate.widgets.editor.ui.onboarding
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.slate.widgets.editor.ui.theme.SlateColors.*
+import com.slate.widgets.editor.ui.theme.SlateDimens.*
+import com.slate.widgets.editor.ui.theme.SlateType.*
+
+@Composable
+fun OnboardingFlow(
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var page by remember { mutableIntStateOf(0) }
+    val totalPages = 6
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.VerticalArrangement.spacedBy(16.dp)
+        ) {
+            // Top bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.HorizontalArrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.foundation.layout.Alignment.CenterVertically
+            ) {
+                Text(text = "Slate", style = headlineLarge, color = accentLavender)
+                TextButton(onClick = { onFinished() }) {
+                    Text(text = "Skip", style = labelLarge)
+                }
+            }
+
+            // Progress track
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.HorizontalArrangement.spacedBy(4.dp)
+            ) {
+                (0 until totalPages).forEach { i ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .background(
+                                if (i <= page) accentLavender else borderSubtle
+                            )
+                    }
+                }
+            }
+
+            // Page content
+            when (page) {
+                0 -> WelcomeHeroPage(onNext = { page = 1 })
+                1 -> AiFlowStep(onNext = { page = 2 })
+                2 -> FourWaysTourStep(onNext = { page = 3 })
+                3 -> InterestsStep(onNext = { page = 4 })
+                4 -> UnitsRegionStep(onNext = { page = 5 })
+                5 -> SmartPermissionsStep(onNext = { onFinished() })
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Pager dots
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.HorizontalArrangement.center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                (0 until totalPages).forEach { i ->
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp, 8.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(if (i == page) accentLavender else borderSubtle)
+                    )
+                }
+            }
+
+            // Bottom CTA
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+            ) {
+                PillButton(text = "Continue", onClick = {
+                    if (page < totalPages - 1) page = page + 1 else onFinished()
+                }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeHeroPage(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .background(Brush.linearGradient(colors = listOf(accentLavender, accentSky)), com.slate.widgets.editor.ui.theme.SlateShape.card)
+        ) {
+            Text(text = "S", style = headlineMedium, color = onPrimary)
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "Browse.", style = headlineLarge)
+        Text(text = "Find one you love.", style = headlineLarge.copy(color = accentLavender))
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = "Discover, remix, and place AI-powered widgets on your home screen.", style = bodyMedium, color = textSecondary)
+        Spacer(modifier = Modifier.height(24.dp))
+        PillButton(text = "Get started", onClick = onNext, modifier = Modifier.width(200.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        TextButton(onClick = onNext) {
+            Text(text = "I already have an account", style = labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun AiFlowStep(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "Build widgets with", style = headlineLarge)
+        Text(text = "any AI", style = headlineLarge.copy(color = accentLavender))
+        Spacer(modifier = Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .border(1.dp, accentLime, SlateShape.pill)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "Free · 1 tap", style = labelMedium, color = accentLime)
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "1 Ask any AI   2 Share the .slate file   3 Add to Home Screen", style = bodyMedium, color = textSecondary)
+        Spacer(modifier = Modifier.height(24.dp))
+        PillButton(text = "Continue", onClick = onNext, modifier = Modifier.width(200.dp))
+    }
+}
+
+@Composable
+private fun FourWaysTourStep(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "Four ways to create", style = headlineLarge)
+        Spacer(modifier = Modifier.height(16.dp))
+        SegmentedPill(
+            items = listOf("Make", "Blocks", "Code", "Ask AI"),
+            selected = "Make",
+            onSelectionChange = {},
+            modifier = Modifier.width(260.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier.size(140.dp, 140.dp).background(surfaceSheet, SlateShape.card),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "✨", style = headlineMedium)
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        PillButton(text = "Continue", onClick = onNext, modifier = Modifier.width(200.dp))
+    }
+}
+
+@Composable
+private fun InterestsStep(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "What do you like on your home screen?", style = headlineLarge)
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(text = "5 PICKED", style = labelLarge, color = accentLavender)
+        Spacer(modifier = Modifier.height(24.dp))
+        PillButton(text = "Explore Widgets", onClick = onNext, modifier = Modifier.width(260.dp))
+    }
+}
+
+@Composable
+private fun UnitsRegionStep(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .border(1.dp, borderSubtle, SlateShape.pill)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "3:06pm · 27°C · 6.1 km · week starts Mon", style = codeMedium, color = textPrimary)
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "Temperature", style = labelLarge)
+        SegmentedPill(
+            items = listOf("°C", "°F"),
+            selected = "°C",
+            onSelectionChange = {},
+            modifier = Modifier.width(140.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        PillButton(text = "Continue", onClick = onNext, modifier = Modifier.width(200.dp))
+    }
+}
+
+@Composable
+private fun SmartPermissionsStep(onNext: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "Allow only what your picks need", style = headlineLarge)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = "Every widget works either way. Access just swaps sample data for yours.", style = bodyMedium, color = textSecondary)
+        Spacer(modifier = Modifier.height(24.dp))
+        PillButton(text = "Continue", onClick = onNext, modifier = Modifier.width(260.dp))
+    }
+}
+
+@Composable
+private fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = text, style = labelLarge, color = onPrimary)
+    }
+        .background(accentLavender, SlateShape.pill)
+}
+
+@Composable
+private fun Spacer(modifier: Modifier = Modifier) = androidx.compose.foundation.layout.Spacer(modifier = modifier)

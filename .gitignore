@@ -1,0 +1,23 @@
+*.keystore
+*.jks
+*.kmp
+local.properties
+
+# Built outputs
+build/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.gradle/
+
+# OS
+.DS_Store
+
+# Keystore and signing
+**/slate-release.keystore
+signing.properties
+gradle-8.2-bin.zip
+gradle-8.2-bin.zip.part

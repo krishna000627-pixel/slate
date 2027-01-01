@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "slate"
+
+include(":app")
+include(":core-config")
+include(":core-model")
+include(":data-bridge")
+include(":widget-engine")
+include(":services")
+include(":linter")
+include(":editor")
