@@ -1,4 +1,6 @@
 package com.slate.widgets.editor.ui.screens
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -18,8 +20,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slate.widgets.editor.ui.components.SlateBottomBar
-import com.slate.widgets.editor.ui.theme.SlateColors.*
-import com.slate.widgets.editor.ui.theme.SlateType.*
+import com.slate.widgets.editor.ui.theme.SlateColors.accentLavender
+import com.slate.widgets.editor.ui.theme.SlateColors.accentLime
+import com.slate.widgets.editor.ui.theme.SlateColors.accentSky
+import com.slate.widgets.editor.ui.theme.SlateColors.bgCanvas
+import com.slate.widgets.editor.ui.theme.SlateColors.borderSubtle
+import com.slate.widgets.editor.ui.theme.SlateColors.codeSurface
+import com.slate.widgets.editor.ui.theme.SlateColors.error
+import com.slate.widgets.editor.ui.theme.SlateColors.errorTint
+import com.slate.widgets.editor.ui.theme.SlateColors.lightBgCanvas
+import com.slate.widgets.editor.ui.theme.SlateColors.lightSurfaceCard
+import com.slate.widgets.editor.ui.theme.SlateColors.lightTextPrimary
+import com.slate.widgets.editor.ui.theme.SlateColors.meshIndigo
+import com.slate.widgets.editor.ui.theme.SlateColors.meshSlate
+import com.slate.widgets.editor.ui.theme.SlateColors.meshTeal
+import com.slate.widgets.editor.ui.theme.SlateColors.onPrimary
+import com.slate.widgets.editor.ui.theme.SlateColors.success
+import com.slate.widgets.editor.ui.theme.SlateColors.successTint
+import com.slate.widgets.editor.ui.theme.SlateColors.surface
+import com.slate.widgets.editor.ui.theme.SlateColors.surfaceCard
+import com.slate.widgets.editor.ui.theme.SlateColors.surfaceSheet
+import com.slate.widgets.editor.ui.theme.SlateColors.textMuted
+import com.slate.widgets.editor.ui.theme.SlateColors.textPrimary
+import com.slate.widgets.editor.ui.theme.SlateColors.textSecondary
+import com.slate.widgets.editor.ui.theme.SlateType.bodyLarge
+import com.slate.widgets.editor.ui.theme.SlateType.bodyMedium
+import com.slate.widgets.editor.ui.theme.SlateType.codeFontFamily
+import com.slate.widgets.editor.ui.theme.SlateType.codeLarge
+import com.slate.widgets.editor.ui.theme.SlateType.codeMedium
+import com.slate.widgets.editor.ui.theme.SlateType.codeToken
+import com.slate.widgets.editor.ui.theme.SlateType.headlineLarge
+import com.slate.widgets.editor.ui.theme.SlateType.headlineMedium
+import com.slate.widgets.editor.ui.theme.SlateType.labelLarge
+import com.slate.widgets.editor.ui.theme.SlateType.labelMedium
+import com.slate.widgets.editor.ui.theme.SlateType.uiFontFamily
 
 @Composable
 fun HomeScreen(
