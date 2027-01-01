@@ -1,0 +1,241 @@
+# Slate Widget Engine — Full AI Reference (`llms-full.txt`)
+
+Build native interactive Android home screen widgets using the **Slate** `.slate` package format.
+Compact spec URL (low tokens): https://krishna000627-pixel.github.io/slate/slate-ai-spec.txt
+
+---
+
+## 1. Brand & Contract Constants
+- App Name: `Slate`
+- Package ID: `com.slate.widgets`
+- Widget Archive Extension: `.slate` (standard ZIP, files at archive root, NO wrapper folder)
+- Workspace Backup Extension: `.slate-backup.zip`
+- MIME Type: `application/vnd.slate.widget+zip`
+- Deep Link Import: `slate://import?payload=<base64url>`
+- HTML Attribute Prefix: `data-slate-` (`data-slate-action`, `data-slate-block-id`, `data-slate-scroll`, `data-slate-stack`)
+- JS Bridge Global: `window.slate`
+
+---
+
+## 2. Archive Structure (ZIP Root)
+Every `.slate` archive contains:
+- `manifest.json` (required)
+- `widget.html` (required)
+- `widget.css` (recommended)
+- `widget.js` (optional)
+- `inputs.json` (optional)
+- `preview.png` (optional)
+- `assets/` (optional local images referenced as `assets/name.png`)
+
+### `manifest.json`
+```json
+{
+  "format": "slate-widget",
+  "schemaVersion": 1,
+  "id": "my-unique-widget",
+  "name": "My Widget",
+  "author": "Creator Name",
+  "authorHandle": "@handle",
+  "version": "1.0.0",
+  "defaultSize": "4x2",
+  "supportedSizes": ["1x1", "2x2", "4x2", "4x4"],
+  "permissions": ["time", "battery", "weather", "local-state"],
+  "refreshMode": "balanced",
+  "allowRemix": true,
+  "category": "Utilities",
+  "description": "Short 1-line summary",
+  "widgetInfo": "Longer description of data sources, tap actions, and offline behavior.",
+  "isMotion": false,
+  "accentHex": "#A78BFA"
+}
+```
+
+### Supported Sizes
+- `1x1` (80 × 80 dp)
+- `2x1` (160 × 80 dp)
+- `2x2` (160 × 160 dp)
+- `4x1` (320 × 80 dp)
+- `4x2` (320 × 160 dp)
+- `4x4` (320 × 320 dp)
+
+### Refresh Modes
+- `on-tap` (manual refresh only)
+- `battery-saver` (every 60 minutes)
+- `balanced` (every 15 minutes — default)
+- `charging-live` (every 5 minutes while charging)
+
+### Allowed Permissions
+`time`, `calendar`, `battery`, `device`, `usage`, `weather`, `network`, `media`, `notifications`, `bluetooth`, `location`, `health`, `sensors`, `theme`, `local-state`
+
+Only declare permissions the widget actually reads. Unpermitted or unavailable tokens resolve cleanly to `""`.
+
+---
+
+## 3. File Rules & Constraints
+
+### `widget.html`
+- **Single `<main>` fragment only.**
+- Put `data-slate-action="block-open"` on `<main>` to prevent accidental app launches when tapping empty space.
+- **FORBIDDEN tags:** `<html>`, `<head>`, `<body>`, `<style>`, `<script>`, `<link>`, `<meta>`, `<title>`.
+- Max **10** interactive tap targets per widget (`data-slate-action` excluding `block-open`).
+- Use `data-slate-block-id="unique-id"` on top-level elements so the Visual Blocks editor stays synchronized with your HTML.
+
+### `widget.css`
+- Must include `container-type: size; min-height: 100%; box-sizing: border-box;` on `main`.
+- Use fluid container query units (`cqmin`) so one layout adapts smoothly across `1x1`–`4x4`.
+- Supports `html.dark` and `html.light`.
+- Include `backdrop-filter: blur(22px);` on `main` to opt into automatic frosted wallpaper blur behind the home screen widget.
+- Theme CSS variables injected automatically:
+  - `--accent` (widget accent hex)
+  - `--md-primary`, `--md-secondary`, `--md-tertiary`, `--md-surface`, `--md-on-surface`
+  - `--wallpaper-primary`, `--wallpaper-secondary`, `--wallpaper-tertiary`
+
+### `widget.js`
+- **Classic JavaScript only.**
+- **FORBIDDEN:** ES module `import`/`export`, `setInterval`, `localStorage`, `sessionStorage`.
+- Widgets are stateless per render; persist interactive state via `window.slate.setInput(key, value)`.
+- Bridge API:
+  - `window.slate.data["kebab-key"]` — raw string map of permitted tokens
+  - `window.slate.camelKey` — camelCase shortcut for every permitted token (e.g., `window.slate.batteryPct`)
+  - `window.slate.inputs` — current input values map
+  - `window.slate.getInput(key, fallback)` — read a user input
+  - `window.slate.setInput(key, value)` — persist a user input across renders
+  - `window.slate.action(name)` — trigger any built-in declarative action
+
+### `inputs.json`
+Maximum **16** inputs, **12** fields per list item, **50** list items, **16** select options.
+Allowed `type` values: `text`, `number`, `toggle`, `select`, `color`, `date`, `timezone`, `url`, `image`, `list`, `secret`.
+```json
+{
+  "inputs": [
+    {"key": "city", "label": "City", "type": "text", "defaultValue": "Local"},
+    {"key": "accent", "label": "Accent Color", "type": "color", "defaultValue": "#A78BFA"},
+    {"key": "mode", "label": "Display Mode", "type": "select", "defaultValue": "compact", "options": ["compact", "detailed"]}
+  ]
+}
+```
+Note: `secret` inputs are stored encrypted in Android Keystore and are NEVER exported inside `.slate` or `.slate-backup.zip` archives.
+
+---
+
+## 4. Complete Live Token Catalog (`{{token}}`)
+
+### Time & Calendar
+`time`, `time-12h`, `time-24h`, `hour`, `minute`, `ampm`, `date`, `day`, `day-short`, `month`, `month-short`, `year`, `day-progress`, `day-progress-pct`, `next-alarm`, `next-event`, `next-event-time`, `events-today`, `free-until`, `agenda-1` .. `agenda-10`
+
+### Battery & Device
+`battery`, `battery-pct`, `battery-state`, `battery-temp`, `battery-voltage`, `battery-health`, `battery-cycles`, `charging`, `storage-used`, `storage-free`, `storage-pct`, `ram-used`, `ram-total`, `ram-pct`, `screen-time`, `top-app-1`, `top-app-2`, `top-app-3`, `device-model`, `os-version`, `uptime`
+
+### Weather (Open-Meteo HTTPS, zero API key)
+`temp`, `temp-c`, `temp-f`, `weather-condition`, `weather-icon`, `humidity`, `wind`, `aqi`, `aqi-label`, `city`, `uv-index`, `forecast-1` .. `forecast-4`
+
+### Media & Notifications
+`media-title`, `media-artist`, `media-album`, `media-playing`, `media-progress`, `media-duration`, `media-art`, `notif-count`, `unread-count`
+
+### Connectivity & Bluetooth
+`wifi-ssid`, `wifi-state`, `cell-type`, `vpn-state`, `data-used`, `bt-device`, `bt-battery`, `earbuds-left`, `earbuds-right`, `earbuds-case`
+
+### Health & Sensors
+`steps`, `steps-goal`, `steps-pct`, `sleep`, `heart-rate`, `hrv`, `hydration`, `calories`, `light-lux`, `pressure`, `heading`
+
+### Theme & Material You
+`dark-mode`, `font-scale`, `accent`, `wallpaper-primary`, `wallpaper-secondary`, `wallpaper-tertiary`
+
+### Normalized CSS Float Variables (0.0 – 1.0)
+`var(--battery)`, `var(--day-progress)`, `var(--storage)`, `var(--ram)`, `var(--steps)`, `var(--media)`
+
+---
+
+## 5. Built-In Declarative Actions (`data-slate-action`)
+- `block-open` — absorbs taps on `<main>` so empty space does not open the app
+- `refresh` — refreshes live data and re-renders widget
+- `play-pause` / `next` / `previous` — media playback controls
+- `timer-start` / `timer-pause` / `timer-reset` / `timer-toggle`
+- `torch` — toggles device flashlight
+- `open-url` — opens an HTTPS link
+- `open-app:<package>` — launches an installed Android app
+- `api:<id>` — triggers a configured HTTPS endpoint
+- `text-input:<inputKey>` — opens Slate's translucent quick-input sheet (up to 500 chars)
+- `broadcast:<action>` — sends a cross-widget / automation broadcast
+- `tone:<name>` — plays a gentle notification tone
+
+---
+
+## 6. Linter Rules Checked Before Save/Import
+- `shell-tag` (ERROR): forbidden document/style/script tags in `widget.html`
+- `classic-script` (ERROR): `import`/`export`, `setInterval`, `localStorage`, or `sessionStorage` in `widget.js`
+- `bad-action` (ERROR): unrecognized `data-slate-action` value
+- `tap-limit` (WARNING): more than 10 interactive tap targets
+- `unknown-token` / `missing-input` (WARNING): undeclared `{{token}}`
+- `secret-leak` (ERROR): plaintext API key pattern detected in code files
+- `insecure-http` (ERROR): non-HTTPS external URL (only `localhost` / `127.0.0.1` exempt)
+- `parse-error` (ERROR/INFO): unbalanced braces, missing `<main>`, or missing `container-type: size;`
+
+---
+
+## 7. Complete Example Widget (Volt Battery Ring)
+
+### `manifest.json`
+```json
+{
+  "format": "slate-widget",
+  "schemaVersion": 1,
+  "id": "volt-battery-ring",
+  "name": "Volt Battery Ring",
+  "author": "Slate",
+  "version": "1.0.0",
+  "defaultSize": "2x2",
+  "supportedSizes": ["1x1", "2x2", "4x2"],
+  "permissions": ["battery", "device"],
+  "refreshMode": "balanced",
+  "allowRemix": true,
+  "accentHex": "#CCFF3F"
+}
+```
+
+### `widget.html`
+```html
+<main data-slate-action="refresh" class="card">
+  <div data-slate-block-id="ring" class="ring">
+    <div class="inner">
+      <span class="pct">{{battery-pct}}</span>
+      <span class="sub">{{battery-state}}</span>
+    </div>
+  </div>
+</main>
+```
+
+### `widget.css`
+```css
+main.card {
+  container-type: size;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  background: #0E0D14;
+  border-radius: 20cqmin;
+  padding: 10cqmin;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-sizing: border-box;
+}
+.ring {
+  width: 76cqmin;
+  height: 76cqmin;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent, #CCFF3F) calc(var(--battery, 0.82) * 360deg), #262533 0);
+  display: grid;
+  place-items: center;
+}
+.inner {
+  width: 58cqmin;
+  height: 58cqmin;
+  border-radius: 50%;
+  background: #16151E;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pct { font-size: 18cqmin; font-weight: 700; color: #F5F4F8; font-family: monospace; }
+.sub { font-size: 7cqmin; color: #A4A1B5; margin-top: 2cqmin; }
+```

@@ -1,0 +1,28 @@
+# slate-ai-spec.txt — Slate Interactive Android Widget Spec (Compact)
+Build a single `.slate` widget ZIP archive (files at ZIP root, no wrapper folder).
+
+## Required Files
+1. `manifest.json`
+   ```json
+   {"format":"slate-widget","schemaVersion":1,"id":"slug-name","name":"Widget Name","author":"AI","version":"1.0.0","defaultSize":"4x2","supportedSizes":["1x1","2x2","4x2","4x4"],"permissions":["time","battery"],"refreshMode":"balanced","allowRemix":true,"accentHex":"#A78BFA"}
+   ```
+2. `widget.html` — ONE `<main data-slate-action="block-open">` fragment ONLY.
+   FORBID: `<html>`, `<head>`, `<body>`, `<style>`, `<script>`, `<link>`, `<meta>`, `<title>`.
+3. `widget.css` — Include `main { container-type: size; min-height: 100%; box-sizing: border-box; }`. Use `cqmin` sizing, `html.dark`/`html.light`, and `var(--accent)`.
+4. `widget.js` — Classic JS ONLY (NO `import`/`export`, NO `setInterval`, NO `localStorage`/`sessionStorage`). Persist state with `window.slate.setInput(key, value)`.
+5. `inputs.json` — `{"inputs":[{"key":"label","label":"Label","type":"text","defaultValue":"Hi"}]}` (max 16 inputs).
+
+## Live Token Engine (3 matching spellings)
+- Template: `{{time}}`, `{{date}}`, `{{battery-pct}}`, `{{battery-state}}`, `{{temp}}`, `{{weather-condition}}`, `{{aqi}}`, `{{humidity}}`, `{{wind}}`, `{{city}}`, `{{steps}}`, `{{steps-pct}}`, `{{media-title}}`, `{{media-artist}}`, `{{next-event}}`, `{{next-event-time}}`, `{{bt-device}}`, `{{bt-battery}}`
+- JS Bridge: `window.slate.batteryPct`, `window.slate.data["next-event"]`, `window.slate.getInput(k, fb)`, `window.slate.setInput(k, v)`, `window.slate.action(name)`
+- CSS Float (0.0–1.0): `var(--battery)`, `var(--day-progress)`, `var(--storage)`, `var(--ram)`, `var(--steps)`, `var(--media)`
+
+## Built-In Tap Actions (`data-slate-action="..."`, max 10)
+`block-open` | `refresh` | `play-pause` | `next` | `previous` | `timer-start` | `timer-pause` | `timer-reset` | `timer-toggle` | `torch` | `open-url` | `open-app:<pkg>` | `text-input:<key>` | `broadcast:<name>`
+
+## Design & Security Rules
+- Dark OLED palette: `#0B0A10` canvas, `#16151E` card, `#F5F4F8` text, `#A4A1B5` muted, `#A78BFA` lavender, `#CCFF3F` lime.
+- Frosted glass: add `backdrop-filter: blur(22px);` on `main` (Slate composites blurred wallpaper automatically).
+- HTTPS URLs only; never hardcode API keys/secrets.
+- Output each file clearly labeled so the user can save them directly into a `.slate` ZIP archive.
+- Full reference: https://krishna000627-pixel.github.io/slate/llms-full.txt
