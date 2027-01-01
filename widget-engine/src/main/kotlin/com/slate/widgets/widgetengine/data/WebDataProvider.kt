@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.File
@@ -198,10 +199,10 @@ class WebDataProvider(
     private fun flatten(prefix: String, element: JsonElement, out: MutableMap<String, String>, depth: Int = 0) {
         if (depth > 4) return
         when (element) {
-            is JsonObject -> element.entries.forEach { (k, v) ->
-                flatten(if (prefix.isEmpty()) k else "$prefix.$k", v, out, depth + 1)
+            is JsonObject -> element.forEach { entry ->
+                flatten(if (prefix.isEmpty()) entry.key else "$prefix.${entry.key}", entry.value, out, depth + 1)
             }
-            is JsonPrimitive -> out[prefix] = element.content
+            is JsonPrimitive -> out[prefix] = element.contentOrNull ?: element.toString()
             else -> out[prefix] = element.toString()
         }
     }
