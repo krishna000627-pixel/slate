@@ -234,9 +234,11 @@ fun SendToAiSheet(
 ) {
     val context = LocalContext.current
     var sizeKey by remember { mutableStateOf("4x2") }
+    var useShortUrl by remember { mutableStateOf(true) }
     val size = WidgetSize.fromKey(sizeKey)
-    val promptText = remember(userPrompt, sizeKey) {
-        SlateAiSpecGenerator.buildPrompt(userPrompt, size)
+    val promptText = remember(userPrompt, sizeKey, useShortUrl) {
+        if (useShortUrl) SlateAiSpecGenerator.buildShortPrompt(userPrompt, size)
+        else SlateAiSpecGenerator.buildPrompt(userPrompt, size)
     }
 
     ModalBottomSheet(
@@ -265,7 +267,40 @@ fun SendToAiSheet(
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, null, tint = SlateColors.TextSecondary) }
             }
-            Text("Pick an app. The slate-ai-spec.txt prompt is copied automatically.", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Text(
+                if (useShortUrl) "Compact 2-line URL prompt saves tokens. Toggle Offline for full spec."
+                else "Full offline spec included for local AIs without web access.",
+                color = SlateColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SlateColors.SurfaceCard)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf(true to "Short URL", false to "Offline full").forEach { (short, label) ->
+                    val active = useShortUrl == short
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) SlateColors.AccentLavenderSoft else Color.Transparent)
+                            .clickable { useShortUrl = short }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
 
             // Ready prompt box
             Column(

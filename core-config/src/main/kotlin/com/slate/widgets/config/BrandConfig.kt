@@ -20,6 +20,9 @@ object BrandConfig {
     const val ATTR_STACK = "${ATTR_PREFIX}stack"
     const val JS_BRIDGE = "window.slate"
     const val SPEC_FILENAME = "slate-ai-spec.txt"
+    const val SPEC_BASE_URL = "https://krishna000627-pixel.github.io/slate"
+    const val SPEC_URL = "$SPEC_BASE_URL/$SPEC_FILENAME"
+    const val SPEC_FULL_URL = "$SPEC_BASE_URL/llms-full.txt"
 
     const val MANIFEST_FILE = "manifest.json"
     const val HTML_FILE = "widget.html"

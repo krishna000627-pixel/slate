@@ -191,7 +191,6 @@ private fun SlateAppRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .padding(innerPadding)
             ) {
                 when (val r = route) {
@@ -282,12 +281,12 @@ private fun SlateAppRoot(
                             widget = w,
                             snapshot = snapshot,
                             versions = versions,
+                            presets = SlateStarterCatalog.presets,
                             onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
                             onSwitchToCode = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Code")
                                 route = MainRoute.CodeEditor(updated.manifest.id)
                             },
-                            onOpenPresets = { showPresetPicker = true },
                             onSave = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Visual save")
                                 vm.showMessage("Saved ${updated.manifest.name}")
@@ -295,7 +294,8 @@ private fun SlateAppRoot(
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
                                 vm.pinToHomeScreen(context, updated, sizeKey)
-                            }
+                            },
+                            onPreviewAction = { act -> vm.showMessage("Preview tap: $act") }
                         )
                     }
 
@@ -317,7 +317,8 @@ private fun SlateAppRoot(
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
                                 vm.pinToHomeScreen(context, updated, sizeKey)
-                            }
+                            },
+                            onPreviewAction = { act -> vm.showMessage("Preview tap: $act") }
                         )
                     }
 

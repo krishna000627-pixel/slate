@@ -220,6 +220,13 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     }
 
     fun createBlankDraft(name: String = "New draft", defaultSize: WidgetSize = WidgetSize.S_2X2): SlateWidgetPackage {
+        val defaultStyle = com.slate.widgets.editor.CanvasStyle()
+        val blocks = listOf(
+            com.slate.widgets.editor.VisualBlock("blk-hdr", com.slate.widgets.editor.SlateBlockType.TEXT, "{{date}}"),
+            com.slate.widgets.editor.VisualBlock("blk-title", com.slate.widgets.editor.SlateBlockType.METRIC, "{{time}}"),
+            com.slate.widgets.editor.VisualBlock("blk-sub", com.slate.widgets.editor.SlateBlockType.LIST, "Battery {{battery-pct}} · {{temp}}"),
+            com.slate.widgets.editor.VisualBlock("blk-bar", com.slate.widgets.editor.SlateBlockType.BAR, "{{day-progress-pct}}")
+        )
         val pkg = SlateWidgetPackage(
             manifest = SlateManifest(
                 id = UUID.randomUUID().toString(),
@@ -227,35 +234,12 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 author = "You",
                 authorHandle = "@local",
                 defaultSize = defaultSize.key,
-                permissions = listOf("time", "local-state"),
+                permissions = listOf("time", "battery", "weather", "local-state"),
                 description = "Custom Slate widget",
                 widgetInfo = "Built locally in Slate."
             ),
-            html = """
-                <main data-slate-action="block-open" class="card">
-                  <div data-slate-block-id="hdr" class="lbl">{{date}}</div>
-                  <div data-slate-block-id="title" class="big">{{time}}</div>
-                  <div data-slate-block-id="sub" class="sub">Battery {{battery-pct}}</div>
-                </main>
-            """.trimIndent(),
-            css = """
-                main.card {
-                  container-type: size;
-                  min-height: 100%;
-                  padding: 12cqmin;
-                  border-radius: 18cqmin;
-                  background: #16151E;
-                  color: #F5F4F8;
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: center;
-                  gap: 4cqmin;
-                  border: 1px solid rgba(255,255,255,0.08);
-                }
-                .lbl { font-size: 9cqmin; color: #A4A1B5; }
-                .big { font-size: 28cqmin; font-weight: 700; }
-                .sub { font-size: 9cqmin; color: #CCFF3F; }
-            """.trimIndent()
+            html = com.slate.widgets.editor.SlateVisualBlocksEngine.generateHtml(blocks),
+            css = com.slate.widgets.editor.SlateVisualBlocksEngine.generateCss(defaultStyle)
         )
         saveDraft(pkg, recordVersion = true, versionLabel = "Created")
         return pkg

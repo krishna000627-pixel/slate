@@ -21,6 +21,16 @@ import java.util.concurrent.TimeUnit
  */
 object SlateAiSpecGenerator {
 
+    /** Compact 2-line hosted spec URL prompt (avoids chat/API token limits). */
+    fun buildShortPrompt(userPrompt: String, size: WidgetSize): String {
+        val cleanPrompt = userPrompt.trim().ifBlank { "Calm weather & battery ring widget" }
+        return """
+            Read ${BrandConfig.SPEC_URL}
+            Follow it exactly. Output a ${BrandConfig.FILE_EXT} widget (Size: ${size.key}): "$cleanPrompt"
+        """.trimIndent()
+    }
+
+    /** Full inline offline spec prompt for local/offline AIs that cannot open URLs. */
     fun buildPrompt(userPrompt: String, size: WidgetSize): String {
         val cleanPrompt = userPrompt.trim().ifBlank { "Calm weather & battery ring widget" }
         return """

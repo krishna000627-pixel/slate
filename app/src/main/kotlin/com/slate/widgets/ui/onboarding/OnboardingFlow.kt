@@ -1,9 +1,23 @@
 package com.slate.widgets.ui.onboarding
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -920,15 +934,151 @@ private fun UnitToggleRow(label: String, options: List<String>, selected: String
     }
 }
 
+private data class PermissionCardSpec(
+    val id: String,
+    val title: String,
+    val note: String,
+    val icon: ImageVector,
+    val runtimePermission: String? = null,
+    val opensNotificationSettings: Boolean = false,
+    val relatedInterests: Set<String> = emptySet()
+)
+
 @Composable
 private fun SmartPermissionsStep(selectedInterests: Set<String>, onContinue: () -> Unit) {
-    var allowedSet by remember { mutableStateOf(setOf<String>()) }
-    val cards = listOf(
-        Triple("Physical activity", "For Fitness · Step count only, nothing else.", Icons.Rounded.DirectionsWalk),
-        Triple("Location", "For Weather · Approximate area only, never exact.", Icons.Rounded.LocationOn),
-        Triple("Notification access", "For Music · Song and counts only, never message text.", Icons.Rounded.Notifications),
-        Triple("Health Connect", "For Fitness · Exercise and sleep totals. Read only.", Icons.Rounded.Favorite)
-    )
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun checkGrantedMap(): Map<String, Boolean> {
+        val hasPerm = { perm: String ->
+            ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+        }
+        val notifEnabled = NotificationManagerCompat.getEnabledListenerPackages(context)
+            .contains(context.packageName)
+        return mapOf(
+            "activity" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) hasPerm(Manifest.permission.ACTIVITY_RECOGNITION) else true,
+            "location" to hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION),
+            "notifications" to notifEnabled,
+            "calendar" to hasPerm(Manifest.permission.READ_CALENDAR),
+            "bluetooth" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) hasPerm(Manifest.permission.BLUETOOTH_CONNECT) else true
+        )
+    }
+
+    var grantedMap by remember { mutableStateOf(checkGrantedMap()) }
+    var showOther by remember { mutableStateOf(false) }
+
+    val singlePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        grantedMap = checkGrantedMap()
+    }
+
+    val multiPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        grantedMap = checkGrantedMap()
+    }
+
+    // Re-check Notification Access & permissions when user returns from System Settings
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                grantedMap = checkGrantedMap()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
+    val allSpecs = remember {
+        buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                add(
+                    PermissionCardSpec(
+                        id = "activity",
+                        title = "Physical activity",
+                        note = "For Fitness · Step count only, nothing else.",
+                        icon = Icons.Rounded.DirectionsWalk,
+                        runtimePermission = Manifest.permission.ACTIVITY_RECOGNITION,
+                        relatedInterests = setOf("Fitness", "Health")
+                    )
+                )
+            }
+            add(
+                PermissionCardSpec(
+                    id = "location",
+                    title = "Location",
+                    note = "For Weather · Approximate area only, never exact.",
+                    icon = Icons.Rounded.LocationOn,
+                    runtimePermission = Manifest.permission.ACCESS_COARSE_LOCATION,
+                    relatedInterests = setOf("Weather")
+                )
+            )
+            add(
+                PermissionCardSpec(
+                    id = "notifications",
+                    title = "Notification access",
+                    note = "For Music · Song and counts only, never message text.",
+                    icon = Icons.Rounded.Notifications,
+                    opensNotificationSettings = true,
+                    relatedInterests = setOf("Music")
+                )
+            )
+            add(
+                PermissionCardSpec(
+                    id = "calendar",
+                    title = "Calendar",
+                    note = "For Calendar · Today's agenda titles & times.",
+                    icon = Icons.Rounded.CalendarMonth,
+                    runtimePermission = Manifest.permission.READ_CALENDAR,
+                    relatedInterests = setOf("Calendar")
+                )
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(
+                    PermissionCardSpec(
+                        id = "bluetooth",
+                        title = "Nearby devices",
+                        note = "For Battery · Connected earbuds & watch battery.",
+                        icon = Icons.Rounded.BatteryChargingFull,
+                        runtimePermission = Manifest.permission.BLUETOOTH_CONNECT,
+                        relatedInterests = setOf("Battery")
+                    )
+                )
+            }
+        }
+    }
+
+    val primaryCards = allSpecs.filter { it.relatedInterests.any { i -> i in selectedInterests } }.ifEmpty { allSpecs.take(3) }
+    val otherCards = allSpecs.filterNot { it in primaryCards }
+
+    fun requestCard(spec: PermissionCardSpec) {
+        when {
+            spec.opensNotificationSettings -> {
+                runCatching {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+            }
+            spec.runtimePermission != null -> {
+                singlePermLauncher.launch(spec.runtimePermission)
+            }
+        }
+    }
+
+    fun requestAllForPicks() {
+        val needed = primaryCards
+            .filter { grantedMap[it.id] != true && it.runtimePermission != null }
+            .mapNotNull { it.runtimePermission }
+            .toTypedArray()
+        if (needed.isNotEmpty()) {
+            multiPermLauncher.launch(needed)
+        } else if (primaryCards.any { it.opensNotificationSettings && grantedMap[it.id] != true }) {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -936,56 +1086,116 @@ private fun SmartPermissionsStep(selectedInterests: Set<String>, onContinue: () 
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Allow only what your picks need", color = SlateColors.TextPrimary, style = MaterialTheme.typography.displaySmall)
-            Text("Every widget works either way. Access just swaps sample data for yours.", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            Text("Every widget works either way. Real Android dialogs only ask for what you tap.", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
 
-            cards.forEach { (title, note, icon) ->
-                val allowed = title in allowedSet
-                Row(
+            primaryCards.forEach { spec ->
+                PermissionRowCard(
+                    spec = spec,
+                    granted = grantedMap[spec.id] == true,
+                    onAllow = { requestCard(spec) }
+                )
+            }
+
+            if (otherCards.isNotEmpty()) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .align(Alignment.CenterHorizontally)
+                        .clip(RoundedCornerShape(999.dp))
                         .background(SlateColors.SurfaceCard)
-                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(18.dp))
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
+                        .clickable { showOther = !showOther }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Box(
-                        Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(SlateColors.SurfaceSheet),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(icon, null, tint = SlateColors.TextPrimary, modifier = Modifier.size(20.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(title, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
-                        Text(note, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (allowed) SlateColors.SuccessTint else SlateColors.SurfaceSheet)
-                            .clickable { allowedSet = if (allowed) allowedSet - title else allowedSet + title }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            if (allowed) "Allowed" else "Allow",
-                            color = if (allowed) SlateColors.SuccessGreen else SlateColors.TextPrimary,
-                            style = MaterialTheme.typography.labelMedium
+                    Text(
+                        if (showOther) "Hide optional ⌃" else "Other (${otherCards.size}) ⌄",
+                        color = SlateColors.TextSecondary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                if (showOther) {
+                    otherCards.forEach { spec ->
+                        PermissionRowCard(
+                            spec = spec,
+                            granted = grantedMap[spec.id] == true,
+                            onAllow = { requestCard(spec) }
                         )
                     }
                 }
             }
         }
+
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Allow for my picks (${selectedInterests.size})", color = SlateColors.TextSecondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+            val ungrantedCount = primaryCards.count { grantedMap[it.id] != true }
+            if (ungrantedCount > 0) {
+                Text(
+                    "Allow for my picks ($ungrantedCount left)",
+                    color = SlateColors.AccentLavender,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { requestAllForPicks() }
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
             PrimaryCtaButton("Continue", onClick = onContinue)
+        }
+    }
+}
+
+@Composable
+private fun PermissionRowCard(
+    spec: PermissionCardSpec,
+    granted: Boolean,
+    onAllow: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, if (granted) SlateColors.SuccessGreen.copy(alpha = 0.4f) else SlateColors.BorderSubtle, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(if (granted) SlateColors.SuccessTint else SlateColors.SurfaceSheet),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (granted) Icons.Rounded.Check else spec.icon,
+                null,
+                tint = if (granted) SlateColors.SuccessGreen else SlateColors.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(spec.title, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+            Text(spec.note, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (granted) SlateColors.SuccessTint else SlateColors.AccentLavender)
+                .clickable(enabled = !granted, onClick = onAllow)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Text(
+                if (granted) "Allowed" else "Allow",
+                color = if (granted) SlateColors.SuccessGreen else SlateColors.OnLavender,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

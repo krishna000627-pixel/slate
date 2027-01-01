@@ -25,9 +25,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.ForkRight
@@ -76,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slate.widgets.config.BrandConfig
 import com.slate.widgets.data.SlateTokenEngine
+import com.slate.widgets.editor.CanvasStyle
 import com.slate.widgets.editor.SlateBlockType
 import com.slate.widgets.editor.SlateVisualBlocksEngine
 import com.slate.widgets.editor.VisualBlock
@@ -90,8 +95,12 @@ import com.slate.widgets.ui.components.ModeTogglePill
 import com.slate.widgets.ui.components.MotionBadge
 import com.slate.widgets.ui.components.SizeSelectorRow
 import com.slate.widgets.ui.components.SlateCodeVisualTransformation
-import com.slate.widgets.ui.components.SlateWidgetPreview
+import com.slate.widgets.ui.components.SlateLiveWebViewPreview
 import com.slate.widgets.ui.components.WidgetInfoCard
+import com.slate.widgets.ui.sheets.BlockEditDialog
+import com.slate.widgets.ui.sheets.CanvasStyleSheet
+import com.slate.widgets.ui.sheets.LayersManagerSheet
+import com.slate.widgets.ui.sheets.PresetPickerSheet
 import com.slate.widgets.ui.sheets.VersionHistorySheet
 import com.slate.widgets.ui.theme.SlateColors
 import com.slate.widgets.ui.theme.SlateMonoFont
@@ -186,12 +195,13 @@ fun WidgetDetailScreen(
                     "S" -> 150.dp
                     else -> 280.dp
                 }
-                SlateWidgetPreview(
+                SlateLiveWebViewPreview(
                     widget = widget,
                     snapshot = snapshot,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(width = previewWidth, height = previewHeight)
+                        .clip(RoundedCornerShape(20.dp))
                 )
 
                 // Floating S | M | L pill
@@ -322,13 +332,15 @@ fun VisualEditorScreen(
     widget: SlateWidgetPackage,
     snapshot: SlateTokenEngine.Snapshot,
     versions: List<SlateVersionSnapshot>,
+    presets: List<SlateWidgetPackage>,
     onBack: () -> Unit,
     onSwitchToCode: (SlateWidgetPackage) -> Unit,
-    onOpenPresets: () -> Unit,
     onSave: (SlateWidgetPackage) -> Unit,
-    onPin: (SlateWidgetPackage, String) -> Unit
+    onPin: (SlateWidgetPackage, String) -> Unit,
+    onPreviewAction: (String) -> Unit
 ) {
     var draft by remember(widget.manifest.id) { mutableStateOf(widget) }
+    var lastSaved by remember(widget.manifest.id) { mutableStateOf(widget) }
     var blocks by remember(widget.manifest.id) { mutableStateOf(SlateVisualBlocksEngine.parseBlocks(widget.html)) }
     var undoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
     var redoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
@@ -336,8 +348,19 @@ fun VisualEditorScreen(
     var canvasMode by remember { mutableStateOf("Preview") }
     var zoom by remember { mutableFloatStateOf(1f) }
     var showAddBlock by remember { mutableStateOf(false) }
+    var showLayersSheet by remember { mutableStateOf(false) }
+    var showCanvasSheet by remember { mutableStateOf(false) }
+    var showPresetSheet by remember { mutableStateOf(false) }
     var showLintDialog by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var editingBlockIndex by remember { mutableStateOf<Int?>(null) }
+
+    val isDirty = draft.html != lastSaved.html ||
+        draft.css != lastSaved.css ||
+        draft.js != lastSaved.js ||
+        draft.manifest.name != lastSaved.manifest.name ||
+        draft.manifest.accentHex != lastSaved.manifest.accentHex
 
     fun pushEdit(next: SlateWidgetPackage) {
         undoStack = (undoStack + draft).takeLast(25)
@@ -346,111 +369,125 @@ fun VisualEditorScreen(
         blocks = SlateVisualBlocksEngine.parseBlocks(next.html)
     }
 
+    fun moveBlock(from: Int, to: Int) {
+        if (from !in blocks.indices || to !in blocks.indices) return
+        val mutable = blocks.toMutableList()
+        val item = mutable.removeAt(from)
+        mutable.add(to, item)
+        pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(mutable)))
+    }
+
     val size = WidgetSize.fromKey(sizeKey)
     val lintIssues = remember(draft) { SlateLinter.lint(draft) }
+    val currentStyle = remember(draft.css, draft.manifest.accentHex) {
+        SlateVisualBlocksEngine.parseCanvasStyle(draft.css, draft.manifest.accentHex)
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SlateColors.BgCanvas)
     ) {
-        // Top Bar
+        // Compact Top Bar (zero overlapping buttons)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, "Back", tint = SlateColors.TextPrimary) }
-                Column {
-                    Text(draft.manifest.name, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text("Saved", color = SlateColors.TextMuted, fontSize = 11.sp)
-                }
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.ChevronLeft, "Back", tint = SlateColors.TextPrimary)
             }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showRenameDialog = true }
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    draft.manifest.name,
+                    color = SlateColors.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1
+                )
+                Text(
+                    if (isDirty) "Unsaved changes" else "Saved",
+                    color = if (isDirty) SlateColors.AccentLime else SlateColors.TextMuted,
+                    fontSize = 11.sp
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             ModeTogglePill(isCodeMode = false, onSelectCode = { if (it) onSwitchToCode(draft) })
             Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = { onPin(draft, sizeKey) },
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(SlateColors.AccentLavender)
-            ) { Icon(Icons.Rounded.Send, "Pin", tint = SlateColors.OnLavender, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(6.dp))
-            IconButton(
-                onClick = { onSave(draft) },
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(SlateColors.AccentLavender)
-            ) { Icon(Icons.Rounded.Save, "Save", tint = SlateColors.OnLavender, modifier = Modifier.size(18.dp)) }
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SlateColors.SurfaceSheet)
+                    .border(1.dp, SlateColors.BorderSubtle, CircleShape)
+                    .clickable { onPin(draft, sizeKey); lastSaved = draft },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Send, "Pin to Home", tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SlateColors.AccentLavender)
+                    .clickable { onSave(draft); lastSaved = draft },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Save, "Save", tint = SlateColors.OnLavender, modifier = Modifier.size(17.dp))
+            }
         }
 
-        // Row 2 Toolbar
+        // Row 2 Compact Toolbar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             SizeSelectorRow(listOf("2x2", "4x2", "4x4"), sizeKey, onSelect = { sizeKey = it })
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(
-                    onClick = {
-                        if (undoStack.isNotEmpty()) {
-                            val prev = undoStack.last()
-                            undoStack = undoStack.dropLast(1)
-                            redoStack = redoStack + draft
-                            draft = prev
-                            blocks = SlateVisualBlocksEngine.parseBlocks(prev.html)
-                        }
-                    },
-                    enabled = undoStack.isNotEmpty(),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.Undo,
-                        "Undo",
-                        tint = if (undoStack.isNotEmpty()) SlateColors.TextPrimary else SlateColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                CompactIconCircle(Icons.Rounded.Undo, "Undo", enabled = undoStack.isNotEmpty()) {
+                    val prev = undoStack.last()
+                    undoStack = undoStack.dropLast(1)
+                    redoStack = redoStack + draft
+                    draft = prev
+                    blocks = SlateVisualBlocksEngine.parseBlocks(prev.html)
                 }
-                IconButton(
-                    onClick = {
-                        if (redoStack.isNotEmpty()) {
-                            val next = redoStack.last()
-                            redoStack = redoStack.dropLast(1)
-                            undoStack = undoStack + draft
-                            draft = next
-                            blocks = SlateVisualBlocksEngine.parseBlocks(next.html)
-                        }
-                    },
-                    enabled = redoStack.isNotEmpty(),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.Redo,
-                        "Redo",
-                        tint = if (redoStack.isNotEmpty()) SlateColors.TextPrimary else SlateColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
+                CompactIconCircle(Icons.Rounded.Redo, "Redo", enabled = redoStack.isNotEmpty()) {
+                    val next = redoStack.last()
+                    redoStack = redoStack.dropLast(1)
+                    undoStack = undoStack + draft
+                    draft = next
+                    blocks = SlateVisualBlocksEngine.parseBlocks(next.html)
                 }
-                IconButton(onClick = { showHistorySheet = true }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Rounded.History, "Version history", tint = SlateColors.TextPrimary, modifier = Modifier.size(18.dp))
-                }
-                IconButton(onClick = { showLintDialog = true }, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        Icons.Rounded.Shield,
-                        "Linter",
-                        tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.SuccessGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                CompactIconCircle(Icons.Rounded.History, "Version history") { showHistorySheet = true }
+                CompactIconCircle(
+                    Icons.Rounded.Shield,
+                    "Linter",
+                    tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.SuccessGreen
+                ) { showLintDialog = true }
             }
         }
 
-        // Row 3 Canvas controls
+        // Row 3 Canvas Controls
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -468,9 +505,14 @@ fun VisualEditorScreen(
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (active) SlateColors.AccentLavender else Color.Transparent)
                             .clickable { canvasMode = mode }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 11.dp, vertical = 5.dp)
                     ) {
-                        Text(mode, color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            mode,
+                            color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -482,13 +524,28 @@ fun VisualEditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.Remove, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(16.dp).clickable { zoom = (zoom - 0.1f).coerceAtLeast(0.7f) })
-                Text("Fit", color = SlateColors.TextPrimary, fontSize = 11.sp)
-                Icon(Icons.Rounded.Add, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(16.dp).clickable { zoom = (zoom + 0.1f).coerceAtMost(1.3f) })
+                Icon(
+                    Icons.Rounded.Remove,
+                    "Zoom out",
+                    tint = SlateColors.TextSecondary,
+                    modifier = Modifier.size(16.dp).clickable { zoom = (zoom - 0.1f).coerceAtLeast(0.7f) }
+                )
+                Text(
+                    if (kotlin.math.abs(zoom - 1f) < 0.02f) "Fit" else "${(zoom * 100).toInt()}%",
+                    color = SlateColors.TextPrimary,
+                    fontSize = 11.sp,
+                    modifier = Modifier.clickable { zoom = 1f }
+                )
+                Icon(
+                    Icons.Rounded.Add,
+                    "Zoom in",
+                    tint = SlateColors.TextSecondary,
+                    modifier = Modifier.size(16.dp).clickable { zoom = (zoom + 0.1f).coerceAtMost(1.3f) }
+                )
             }
         }
 
-        // Center dotted MeshBackdrop canvas
+        // Center dotted MeshBackdrop canvas with REAL live WebView
         MeshBackdrop(
             modifier = Modifier
                 .weight(1f)
@@ -496,7 +553,10 @@ fun VisualEditorScreen(
             showDotGrid = true
         ) {
             Column(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 16.dp, horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -504,18 +564,30 @@ fun VisualEditorScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color(0x9916151E))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Text("Live preview · Tap buttons & animations", color = SlateColors.AccentLavender, fontSize = 11.sp)
+                    Text(
+                        when (canvasMode) {
+                            "Arrange" -> "Arrange mode · Tap any block to edit or delete"
+                            "Move" -> "Move mode · Use arrows to reorder layers"
+                            else -> "Live WebView preview · Interactive HTML/CSS/JS"
+                        },
+                        color = SlateColors.AccentLavender,
+                        fontSize = 11.sp
+                    )
                 }
 
-                SlateWidgetPreview(
+                // Real live sandboxed WebView rendering actual HTML/CSS/JS
+                SlateLiveWebViewPreview(
                     widget = draft,
                     snapshot = snapshot,
-                    modifier = Modifier.size(
-                        width = (size.widthDp * zoom).dp.coerceAtMost(320.dp),
-                        height = (size.heightDp * zoom).dp.coerceAtMost(240.dp)
-                    )
+                    onActionTriggered = onPreviewAction,
+                    modifier = Modifier
+                        .size(
+                            width = (size.widthDp * zoom).dp.coerceAtMost(328.dp),
+                            height = (size.heightDp * zoom).dp.coerceAtMost(280.dp)
+                        )
+                        .clip(RoundedCornerShape(currentStyle.cornerRadiusDp.dp))
                 )
 
                 Text(
@@ -524,6 +596,81 @@ fun VisualEditorScreen(
                     fontFamily = SlateMonoFont,
                     fontSize = 11.sp
                 )
+
+                // Interactive block strip for Arrange & Move modes
+                if (canvasMode != "Preview") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xCC16151E))
+                            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(16.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        blocks.forEachIndexed { idx, block ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(SlateColors.SurfaceSheet)
+                                    .clickable {
+                                        if (canvasMode == "Arrange") editingBlockIndex = idx
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    block.type.label,
+                                    color = SlateColors.AccentLavender,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.width(66.dp)
+                                )
+                                Text(
+                                    block.content.ifBlank { "(empty)" },
+                                    color = SlateColors.TextPrimary,
+                                    fontFamily = SlateMonoFont,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (canvasMode == "Move") {
+                                    Icon(
+                                        Icons.Rounded.ArrowUpward,
+                                        "Up",
+                                        tint = if (idx > 0) SlateColors.TextPrimary else SlateColors.TextMuted,
+                                        modifier = Modifier.size(18.dp).clickable(enabled = idx > 0) { moveBlock(idx, idx - 1) }
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Icon(
+                                        Icons.Rounded.ArrowDownward,
+                                        "Down",
+                                        tint = if (idx < blocks.lastIndex) SlateColors.TextPrimary else SlateColors.TextMuted,
+                                        modifier = Modifier.size(18.dp).clickable(enabled = idx < blocks.lastIndex) { moveBlock(idx, idx + 1) }
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.Edit,
+                                        "Edit",
+                                        tint = SlateColors.AccentSky,
+                                        modifier = Modifier.size(16.dp).clickable { editingBlockIndex = idx }
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Icon(
+                                        Icons.Rounded.Delete,
+                                        "Delete",
+                                        tint = SlateColors.ErrorRed,
+                                        modifier = Modifier.size(16.dp).clickable {
+                                            val updated = blocks.filterIndexed { i, _ -> i != idx }
+                                            pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(updated)))
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -536,8 +683,8 @@ fun VisualEditorScreen(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            EditorBarItem(Icons.Rounded.Widgets, "Presets", onOpenPresets)
-            EditorBarItem(Icons.Rounded.Layers, "Layers") { showAddBlock = true }
+            EditorBarItem(Icons.Rounded.Widgets, "Presets") { showPresetSheet = true }
+            EditorBarItem(Icons.Rounded.Layers, "Layers") { showLayersSheet = true }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
@@ -547,12 +694,38 @@ fun VisualEditorScreen(
             ) {
                 Text("+ Add", color = SlateColors.OnLavender, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
-            EditorBarItem(Icons.Rounded.Palette, "Canvas") {
-                val next = if (draft.manifest.accentHex == "#A78BFA") "#CCFF3F" else "#A78BFA"
-                pushEdit(draft.copy(manifest = draft.manifest.copy(accentHex = next)))
-            }
+            EditorBarItem(Icons.Rounded.Palette, "Canvas") { showCanvasSheet = true }
             EditorBarItem(Icons.Rounded.Code, "Code") { onSwitchToCode(draft) }
         }
+    }
+
+    if (showRenameDialog) {
+        var name by remember(draft.manifest.name) { mutableStateOf(draft.manifest.name) }
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            containerColor = SlateColors.SurfaceSheet,
+            title = { Text("Rename widget", color = SlateColors.TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Widget name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleaned = name.trim().ifBlank { draft.manifest.name }
+                        pushEdit(draft.copy(manifest = draft.manifest.copy(name = cleaned)))
+                        showRenameDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+                ) { Text("Rename") }
+            },
+            dismissButton = { TextButton(onClick = { showRenameDialog = false }) { Text("Cancel") } }
+        )
     }
 
     if (showAddBlock) {
@@ -570,7 +743,8 @@ fun VisualEditorScreen(
                                 .background(SlateColors.SurfaceCard)
                                 .clickable {
                                     val newBlocks = blocks + VisualBlock(type = type)
-                                    pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(newBlocks)))
+                                    val nextCss = if (draft.css.contains(".blk-")) draft.css else SlateVisualBlocksEngine.generateCss(currentStyle)
+                                    pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(newBlocks), css = nextCss))
                                     showAddBlock = false
                                 }
                                 .padding(12.dp),
@@ -583,6 +757,80 @@ fun VisualEditorScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { showAddBlock = false }) { Text("Close") } }
+        )
+    }
+
+    if (showLayersSheet) {
+        LayersManagerSheet(
+            blocks = blocks,
+            onDismiss = { showLayersSheet = false },
+            onMoveUp = { idx -> moveBlock(idx, idx - 1) },
+            onMoveDown = { idx -> moveBlock(idx, idx + 1) },
+            onDelete = { idx ->
+                val updated = blocks.filterIndexed { i, _ -> i != idx }
+                pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(updated)))
+            },
+            onEditBlock = { idx, updatedBlock ->
+                val mutable = blocks.toMutableList()
+                mutable[idx] = updatedBlock
+                pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(mutable)))
+            },
+            onAddNewBlock = { showAddBlock = true }
+        )
+    }
+
+    if (showCanvasSheet) {
+        CanvasStyleSheet(
+            currentStyle = currentStyle,
+            onDismiss = { showCanvasSheet = false },
+            onApply = { style ->
+                val updatedCss = SlateVisualBlocksEngine.applyCanvasStyle(draft.css, style)
+                pushEdit(
+                    draft.copy(
+                        css = updatedCss,
+                        manifest = draft.manifest.copy(accentHex = style.accentHex)
+                    )
+                )
+            }
+        )
+    }
+
+    if (showPresetSheet) {
+        PresetPickerSheet(
+            presets = presets,
+            snapshot = snapshot,
+            onDismiss = { showPresetSheet = false },
+            onPick = { preset ->
+                // Apply in place into current draft (Undoable!) instead of spawning a duplicate
+                pushEdit(
+                    draft.copy(
+                        html = preset.html,
+                        css = preset.css,
+                        js = preset.js,
+                        inputsSchema = preset.inputsSchema,
+                        inputValues = preset.inputValues,
+                        manifest = draft.manifest.copy(
+                            accentHex = preset.manifest.accentHex,
+                            permissions = preset.manifest.permissions
+                        )
+                    )
+                )
+                sizeKey = preset.manifest.defaultSize
+            }
+        )
+    }
+
+    editingBlockIndex?.let { idx ->
+        val block = blocks.getOrNull(idx) ?: return@let
+        BlockEditDialog(
+            block = block,
+            onDismiss = { editingBlockIndex = null },
+            onSave = { updatedBlock ->
+                val mutable = blocks.toMutableList()
+                mutable[idx] = updatedBlock
+                pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(mutable)))
+                editingBlockIndex = null
+            }
         )
     }
 
@@ -610,6 +858,31 @@ fun VisualEditorScreen(
 }
 
 @Composable
+private fun CompactIconCircle(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean = true,
+    tint: Color = SlateColors.TextPrimary,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(SlateColors.SurfaceCard)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else SlateColors.TextMuted,
+            modifier = Modifier.size(17.dp)
+        )
+    }
+}
+
+@Composable
 private fun EditorBarItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
@@ -632,9 +905,11 @@ fun CodeEditorScreen(
     onSwitchToVisual: (SlateWidgetPackage) -> Unit,
     onOpenReference: () -> Unit,
     onSave: (SlateWidgetPackage) -> Unit,
-    onPin: (SlateWidgetPackage, String) -> Unit
+    onPin: (SlateWidgetPackage, String) -> Unit,
+    onPreviewAction: (String) -> Unit
 ) {
     var draft by remember(widget.manifest.id) { mutableStateOf(widget) }
+    var lastSaved by remember(widget.manifest.id) { mutableStateOf(widget) }
     var activeTab by remember { mutableStateOf("HTML") }
     var showLintDialog by remember { mutableStateOf(false) }
 
@@ -644,6 +919,7 @@ fun CodeEditorScreen(
         else -> draft.html
     }
     val lintIssues = remember(draft) { SlateLinter.lint(draft) }
+    val isDirty = draft.html != lastSaved.html || draft.css != lastSaved.css || draft.js != lastSaved.js
 
     Column(
         modifier = Modifier
@@ -651,54 +927,105 @@ fun CodeEditorScreen(
             .background(SlateColors.BgCanvas)
             .imePadding()
     ) {
-        // Top Bar
+        // Compact Top Bar (zero overlap)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, "Back", tint = SlateColors.TextPrimary) }
-                Column {
-                    Text(draft.manifest.name, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text("${lintIssues.size} lint note${if (lintIssues.size == 1) "" else "s"}", color = SlateColors.TextMuted, fontSize = 11.sp)
-                }
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.ChevronLeft, "Back", tint = SlateColors.TextPrimary)
             }
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(draft.manifest.name, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    "${if (isDirty) "Unsaved" else "Saved"} · ${lintIssues.size} note${if (lintIssues.size == 1) "" else "s"}",
+                    color = if (isDirty) SlateColors.AccentLime else SlateColors.TextMuted,
+                    fontSize = 11.sp
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             ModeTogglePill(isCodeMode = true, onSelectCode = { if (!it) onSwitchToVisual(draft) })
             Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = { onPin(draft, draft.manifest.defaultSize) },
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(SlateColors.AccentLavender)
-            ) { Icon(Icons.Rounded.Send, "Pin", tint = SlateColors.OnLavender, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(6.dp))
-            IconButton(
-                onClick = { onSave(draft) },
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(SlateColors.AccentLavender)
-            ) { Icon(Icons.Rounded.Save, "Save", tint = SlateColors.OnLavender, modifier = Modifier.size(18.dp)) }
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SlateColors.SurfaceSheet)
+                    .border(1.dp, SlateColors.BorderSubtle, CircleShape)
+                    .clickable { onPin(draft, draft.manifest.defaultSize); lastSaved = draft },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Send, "Pin", tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SlateColors.AccentLavender)
+                    .clickable { onSave(draft); lastSaved = draft },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Save, "Save", tint = SlateColors.OnLavender, modifier = Modifier.size(17.dp))
+            }
         }
 
-        // Upper Live Preview Pane
+        // Upper Live WebView Preview Pane
         MeshBackdrop(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(210.dp)
         ) {
-            Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(32.dp).clip(CircleShape).background(Color(0x9916151E)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Shield, "Lint", tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.AccentLime, modifier = Modifier.size(16.dp).clickable { showLintDialog = true })
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x9916151E))
+                    .clickable { showLintDialog = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Shield, "Lint", tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.AccentLime, modifier = Modifier.size(16.dp))
             }
-            Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(32.dp).clip(CircleShape).background(Color(0x9916151E)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.MenuBook, "Reference", tint = SlateColors.TextPrimary, modifier = Modifier.size(16.dp).clickable(onClick = onOpenReference))
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x9916151E))
+                    .clickable(onClick = onOpenReference),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.MenuBook, "Reference", tint = SlateColors.TextPrimary, modifier = Modifier.size(16.dp))
             }
-            SlateWidgetPreview(
+            SlateLiveWebViewPreview(
                 widget = draft,
                 snapshot = snapshot,
+                onActionTriggered = onPreviewAction,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(width = 250.dp, height = 132.dp)
+                    .size(width = 270.dp, height = 148.dp)
+                    .clip(RoundedCornerShape(20.dp))
             )
-            Box(Modifier.align(Alignment.BottomEnd).padding(12.dp).size(32.dp).clip(CircleShape).background(Color(0x9916151E)), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x9916151E)),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(Icons.Rounded.ZoomIn, "Fit", tint = SlateColors.TextPrimary, modifier = Modifier.size(16.dp))
             }
         }
