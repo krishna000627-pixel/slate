@@ -1,9 +1,10 @@
 package com.slate.widgets.widgetengine
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
-import android.view.WindowManager
 import com.slate.widgets.coreconfig.BrandConfig
 
 /**
@@ -13,8 +14,6 @@ import com.slate.widgets.coreconfig.BrandConfig
  */
 class WallpaperBlurCompositor(private val context: Context) {
 
-    private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-
     /** Returns a blurred Bitmap cropped to the widget's screen bounds, or null if unavailable. */
     fun blurBehindWidget(
         left: Int,
@@ -23,53 +22,88 @@ class WallpaperBlurCompositor(private val context: Context) {
         bottom: Int,
         blurRadius: Float = 24f
     ): Bitmap? {
-        val wallpaper = context.window?.let { takeWallpaperSnapshot(it) } ?: return null
-        if (wallpaper == null) return null
+        val wallpaper = wallpaperSnapshot() ?: return null
+        val cropW = (right - left).coerceAtLeast(1).coerceAtMost(wallpaper.width)
+        val cropH = (bottom - top).coerceAtLeast(1).coerceAtMost(wallpaper.height)
 
-        val cropW = (right - left).coerceAtLeast(1)
-        val cropH = (bottom - top).coerceAtLeast(1)
-
-        val cropped = Bitmap.createBitmap(wallpaper, left, top, cropW, cropH)
-        wallpaper.recycle()
-
-        return blurBitmap(cropped, blurRadius)
-    }
-
-    private fun takeWallpaperSnapshot(display: android.view.Display): Bitmap? {
-        try {
-            val width = display.width
-            val height = display.height
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(bitmap)
-            val wallpaper = context.wallpaperManager?.peekDrawable() ?: return null
-            val rect = Rect(0, 0, width, height)
-            wallpaper.setBounds(rect)
-            wallpaper.draw(canvas)
-            return bitmap
-        } catch (e: Exception) {
-            return null
+        return try {
+            val cropped = Bitmap.createBitmap(
+                wallpaper,
+                left.coerceIn(0, (wallpaper.width - cropW).coerceAtLeast(0)),
+                top.coerceIn(0, (wallpaper.height - cropH).coerceAtLeast(0)),
+                cropW,
+                cropH
+            )
+            blurBitmap(cropped, blurRadius.toInt())
+        } catch (_: Exception) {
+            null
         }
     }
 
-    private fun blurBitmap(input: Bitmap, radius: Float): Bitmap {
-        val output = Bitmap.createBitmap(input.width, input.height, Bitmap.Config.ARGB_8888)
-        android.graphics.RenderScript.create(context)?.use { rs ->
-            val allocIn = android.renderscript.Allocation.createFromBitmap(rs, input)
-            val allocOut = android.renderscript.Allocation.createTyped(rs, allocIn.type)
-            val script = android.renderscript.ScriptIntrinsicBlur.create(rs, android.renderscript.Element.U8_4(rs))
-            script.setRadius(radius.coerceIn(0f, 25f))
-            script.setInput(allocIn)
-            script.forEach(allocOut)
-            allocOut.copyTo(output)
+    private fun wallpaperSnapshot(): Bitmap? {
+        return try {
+            val display = context.resources.displayMetrics
+            val w = display.widthPixels.coerceAtLeast(1)
+            val h = display.heightPixels.coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val drawable = WallpaperManager.getInstance(context).peekDrawable() ?: return null
+            drawable.bounds = Rect(0, 0, w, h)
+            drawable.draw(canvas)
+            bitmap
+        } catch (_: Exception) {
+            null
         }
-        return output
+    }
+
+    /** Fast box-blur approximation on a downscaled bitmap (no RenderScript dependency). */
+    private fun blurBitmap(input: Bitmap, radius: Int): Bitmap {
+        val r = radius.coerceIn(1, 25)
+        val scale = 4
+        val small = Bitmap.createScaledBitmap(
+            input,
+            (input.width / scale).coerceAtLeast(1),
+            (input.height / scale).coerceAtLeast(1),
+            true
+        )
+        val w = small.width
+        val h = small.height
+        val pixels = IntArray(w * h)
+        small.getPixels(pixels, 0, w, 0, 0, w, h)
+        val out = IntArray(pixels.size)
+        val box = (r / scale).coerceIn(1, 6)
+
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                var sumR = 0; var sumG = 0; var sumB = 0; var count = 0
+                val y0 = (y - box).coerceAtLeast(0)
+                val y1 = (y + box).coerceAtMost(h - 1)
+                val x0 = (x - box).coerceAtLeast(0)
+                val x1 = (x + box).coerceAtMost(w - 1)
+                for (ny in y0..y1) {
+                    for (nx in x0..x1) {
+                        val p = pixels[ny * w + nx]
+                        sumR += (p shr 16) and 0xFF
+                        sumG += (p shr 8) and 0xFF
+                        sumB += p and 0xFF
+                        count++
+                    }
+                }
+                val a = pixels[y * w + x] and -0x1000000
+                out[y * w + x] = a or
+                    ((sumR / count) shl 16) or
+                    ((sumG / count) shl 8) or
+                    (sumB / count)
+            }
+        }
+        small.setPixels(out, 0, w, 0, 0, w, h)
+        return Bitmap.createScaledBitmap(small, input.width, input.height, true)
     }
 
     /** Parse blur radius (px) from backdrop-filter: blur(Npx) in CSS. */
     fun parseBlurRadius(css: String): Float {
-        val regex = android.util.Pattern.compile("backdrop-filter\\s*:\\s*blur\\(\\s*([\\d.]+)\\s*px\\)")
-        val matcher = regex.matcher(css)
-        return if (matcher.find()) matcher.group(1).toFloatOrNull() ?: 24f else 24f
+        val match = Regex("backdrop-filter\\s*:\\s*blur\\(\\s*([\\d.]+)\\s*px\\)").find(css)
+        return match?.groupValues?.get(1)?.toFloatOrNull() ?: 24f
     }
 
     companion object {

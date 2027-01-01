@@ -21,7 +21,7 @@ class SlateTokenEngine(
         return when {
             dynamicTokens.containsKey(token) -> dynamicTokens[token]!!
             inputs.containsKey(token) -> inputs[token]!!
-            else -> BrandConfig.SYSTEM_TOKENS[token]?.invoke() ?: ""
+            else -> SYSTEM_TOKENS[token]?.invoke() ?: ""
         }
     }
 
@@ -39,7 +39,7 @@ class SlateTokenEngine(
     // ---- CSS normalized variable: var(--key) -> 0.0-1.0 float ----
     fun resolveCss(css: String): String {
         var result = css
-        BrandConfig.CSS_TOKENS.forEach { (cssVar, resolver) ->
+        CSS_TOKENS.forEach { (cssVar, resolver) ->
             val value = resolver()
             result = result.replace("var($cssVar)", value.toString(), ignoreCase = false)
         }
@@ -50,7 +50,7 @@ class SlateTokenEngine(
     fun buildBridgeJson(inputs: Map<String, String>): String {
         val allInputs = (dataProviderRegistry?.gatherAll() ?: emptyMap()) + dynamicTokens + inputs
         val sb = StringBuilder("window.slate = window.slate || {};\n")
-        BrandConfig.SYSTEM_TOKENS.keys.forEach { token ->
+        SYSTEM_TOKENS.keys.forEach { token ->
             sb.append("Object.defineProperty(window.slate, '${token.toCamelCase()}', { get: () => '${resolveToken(token)}' });\n")
         }
         allInputs.forEach { (key, value) ->
@@ -69,20 +69,14 @@ class SlateTokenEngine(
     // Extract tap zones (data-slate-action attributes) from HTML for PendingIntent overlay
     fun extractTapZones(html: String): List<TapZone> {
         val zones = mutableListOf<TapZone>()
-        val actionRegex = android.util.Pattern.compile(
-            "data-slate-action=\"([^\"]+)\"[^>]*id=\"([^\"]+)\"",
-            android.util.Pattern.CASE_INSENSITIVE
-        )
-        val matcher = actionRegex.matcher(html)
-        while (matcher.find()) {
-            val action = matcher.group(1)
-            val targetId = matcher.group(2)
-            zones.add(TapZone(targetId, action, 0, 0, 0, 0))
+        val actionRegex = Regex("data-slate-action=\"([^\"]+)\"[^>]*id=\"([^\"]+)\"", RegexOption.IGNORE_CASE)
+        for (match in actionRegex.findAll(html)) {
+            zones.add(TapZone(match.groupValues[2], match.groupValues[1], 0, 0, 0, 0))
         }
         return zones
     }
 
-    private fun resolveToken(token: String): String = BrandConfig.SYSTEM_TOKENS[token]?.invoke() ?: ""
+    private fun resolveToken(token: String): String = SYSTEM_TOKENS[token]?.invoke() ?: ""
 
     private fun String.toCamelCase(): String {
         var result = ""
