@@ -21,11 +21,21 @@ android {
         release {
             // Signed via environment variables (mapped from GitHub Secrets in CI).
             // Locally, place slate-release.keystore at the project root and set
-            // SLATE_RELEASE_* env vars, or they fall back to the defaults below.
-            storeFile = file(System.env.SLATE_RELEASE_STORE_FILE ?: "slate-release.keystore")
-            storePassword = System.env.SLATE_RELEASE_STORE_PASSWORD ?: "SlateReleaseStore123"
-            keyAlias = System.env.SLATE_RELEASE_KEY_ALIAS ?: "slate-release"
-            keyPassword = System.env.SLATE_RELEASE_KEY_PASSWORD ?: "SlateReleaseStore123"
+            // KEYSTORE_FILE / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
+            storeFile = file(
+                System.env.KEYSTORE_FILE
+                    ?: System.env.SLATE_RELEASE_STORE_FILE
+                    ?: "slate-release.keystore"
+            )
+            storePassword = System.env.KEYSTORE_PASSWORD
+                ?: System.env.SLATE_RELEASE_STORE_PASSWORD
+                ?: "SlateReleaseStore123"
+            keyAlias = System.env.KEY_ALIAS
+                ?: System.env.SLATE_RELEASE_KEY_ALIAS
+                ?: "slate-release"
+            keyPassword = System.env.KEY_PASSWORD
+                ?: System.env.SLATE_RELEASE_KEY_PASSWORD
+                ?: "SlateReleaseStore123"
         }
     }
 
