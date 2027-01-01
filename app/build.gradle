@@ -16,7 +16,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        vector {
+        vectorDrawables {
             useDefaultPackaging = true
         }
     }
