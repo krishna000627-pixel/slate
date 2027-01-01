@@ -2,7 +2,6 @@ package com.slate.widgets.services.sync
 
 import android.content.Context
 import android.content.Intent
-import androidx.work.Result
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.slate.widgets.coreconfig.BrandConfig
@@ -17,8 +16,9 @@ class SlateRefreshWorker(
     params: WorkerParameters
 ) : Worker(context, params) {
 
-    override fun doWork(): androidx.work.Result {
-        val instanceId = inputData.getString(BrandConfig.EXTRA_INSTANCE_ID) ?: return Result.failure()
+    override fun doWork(): androidx.work.ListenableWorker.Result {
+        val instanceId = inputData.getString(BrandConfig.EXTRA_INSTANCE_ID)
+            ?: return androidx.work.ListenableWorker.Result.failure()
         val appContext = applicationContext
 
         val prefs = appContext.getSharedPreferences("slate_widget_state", Context.MODE_PRIVATE)
@@ -29,7 +29,6 @@ class SlateRefreshWorker(
             WidgetManifest()
         }
 
-        // Sync HTTPS weather + configured RSS/API feeds (offline falls back to cached snapshot)
         val vault = SecretVault(appContext)
         val registry = DataProviderRegistry(appContext, vault)
         runBlocking { registry.syncWebData(instanceId, manifest) }
@@ -38,7 +37,7 @@ class SlateRefreshWorker(
             putExtra(BrandConfig.EXTRA_INSTANCE_ID, instanceId)
         })
 
-        return Result.success()
+        return androidx.work.ListenableWorker.Result.success()
     }
 
     companion object {
