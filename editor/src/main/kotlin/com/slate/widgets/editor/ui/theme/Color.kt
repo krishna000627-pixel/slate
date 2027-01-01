@@ -1,7 +1,6 @@
 package com.slate.widgets.editor.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 
 object SlateColors {
     // Canvas Background — dark-first OLED
@@ -56,15 +55,3 @@ object SlateColors {
     val lightTextPrimary = Color(0xFF0B0A10)
 }
 
-object SlateDimens {
-    val pillShape = 999.dp
-    val cardShape = 20.dp
-    val modalShape = 24.dp
-    val widgetPreviewShape = 16.dp
-    val collectionCardShape = 18.dp
-    val splitHandleWidth = 36.dp
-    val splitHandleHeight = 4.dp
-    val avatarLarge = 84.dp
-    val touchTargetMin = 48.dp
-    val bannerHeight = 300.dp
-}

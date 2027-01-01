@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.slate.widgets.editor.ui.theme.*
 
 @Composable
-fun SlatePill(text: String, filled: Boolean = false, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SlatePill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier
             .clickable { onClick() }
@@ -40,7 +40,7 @@ fun SlatePill(text: String, filled: Boolean = false, onClick: () -> Unit, modifi
 }
 
 @Composable
-fun SegmentedPill(items: List<String>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SegmentedPill(items: List<String>, selected: String, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
     Row(
         modifier
             .background(SlateColors.surfaceSheet, RoundedCornerShape(SlateDimens.pillRadius))

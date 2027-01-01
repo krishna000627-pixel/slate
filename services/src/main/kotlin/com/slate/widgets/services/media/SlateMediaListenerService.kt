@@ -25,7 +25,7 @@ class SlateMediaListenerService : NotificationListenerService() {
         val postTime = sbn.postTime
 
         val hasMedia = isMediaNotification(sbn)
-        val isOngoing = (sbn.flags and android.app.Notification.FLAG_ONGOING_EVENT) != 0
+        val isOngoing = (sbn.notification.flags and android.app.Notification.FLAG_ONGOING_EVENT) != 0
 
         // Post a sanitized summary that widgets can consume
         val intent = Intent("com.slate.widgets.media.NOTIFICATION_SUMMARY").apply {
@@ -47,9 +47,6 @@ class SlateMediaListenerService : NotificationListenerService() {
         }
         sendBroadcast(intent)
     }
-
-    /** Now-playing metadata from media sessions (media-style notifications only). */
-    override fun onNotificationPostedWithChannel? = null
 
     private fun isMediaNotification(sbn: StatusBarNotification): Boolean {
         val style = sbn.notification?.style?.javaClass?.name ?: return false
