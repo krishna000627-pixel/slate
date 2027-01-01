@@ -126,8 +126,8 @@ class DataProviderRegistry(
     class BatteryProvider(private val context: Context) {
         fun percent(): String {
             val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
             return if (level >= 0 && scale > 0) "${(level * 100 / scale)}%" else "0%"
         }
         fun isCharging(): Boolean {
