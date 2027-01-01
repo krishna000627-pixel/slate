@@ -101,23 +101,23 @@ class SlateTokenEngine(
 
     companion object {
         // System token resolvers (permission-gated by providers at runtime)
-        val SYSTEM_TOKENS: Map<String, () -> String> = mutableMapOf(
-            "battery-pct"  -> { "0%" },
-            "charging"     -> { "false" },
-            "date"         -> { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()) },
-            "time"         -> { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) },
-            "day-progress" -> { "0%" },
-            "wifi"         -> { "" },
-            "signal"       -> { "" },
-            "theme-dark"   -> { "false" }
+        val SYSTEM_TOKENS: Map<String, () -> String> = mapOf(
+            "battery-pct" to { "0%" },
+            "charging" to { "false" },
+            "date" to { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()) },
+            "time" to { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) },
+            "day-progress" to { "0%" },
+            "wifi" to { "" },
+            "signal" to { "" },
+            "theme-dark" to { "false" }
         )
 
-        val CSS_TOKENS: Map<String, () -> String> = mutableMapOf(
-            "--battery"   -> { "0.0" },
-            "--dark"      -> { "0.0" },
-            "--accent"    -> { "#000000" },
-            "--surface"   -> { "#FFFFFF" },
-            "--on-surface"-> { "#000000" }
+        val CSS_TOKENS: Map<String, () -> String> = mapOf(
+            "--battery" to { "0.0" },
+            "--dark" to { "0.0" },
+            "--accent" to { "#000000" },
+            "--surface" to { "#FFFFFF" },
+            "--on-surface" to { "#000000" }
         )
     }
 }

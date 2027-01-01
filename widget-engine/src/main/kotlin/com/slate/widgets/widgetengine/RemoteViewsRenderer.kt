@@ -1,6 +1,6 @@
 package com.slate.widgets.widgetengine
 
-import android.appwidget.RemoteViews
+import android.widget.RemoteViews
 import android.content.Context
 import com.slate.widgets.coreconfig.BrandConfig
 
