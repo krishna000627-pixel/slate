@@ -24,6 +24,10 @@ object BrandConfig {
     // Spec filename for AI generation
     const val SPEC_FILENAME = "slate-ai-spec.txt"
 
+    // Hosted full specification (web) — in-app prompt stays short and points here
+    const val SPEC_RAW_URL =
+        "https://raw.githubusercontent.com/krishna000627-pixel/slate/main/SLATE_AI_SPEC.md"
+
     // Archive entry names (ZIP root — no wrapper folder)
     const val ENTRY_MANIFEST = "manifest.json"
     const val ENTRY_HTML = "widget.html"
