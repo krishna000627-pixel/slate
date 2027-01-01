@@ -1,15 +1,14 @@
 package com.slate.widgets.services.sync
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.work.ListenableWorker
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.slate.widgets.coreconfig.BrandConfig
-import com.slate.widgets.coreconfig.BrandConfig.RefreshMode
-import com.slate.widgets.databridge.SlateZipCodec
-import com.slate.widgets.databridge.SlateWidgetBundle
+import com.slate.widgets.coremodel.WidgetManifest
+import com.slate.widgets.databridge.SecretVault
+import com.slate.widgets.widgetengine.data.DataProviderRegistry
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 
 class SlateRefreshWorker(
     context: Context,
@@ -20,15 +19,22 @@ class SlateRefreshWorker(
         val instanceId = inputData.getString(BrandConfig.EXTRA_INSTANCE_ID) ?: return Result.failure()
         val appContext = applicationContext
 
-        // Reconstruct widget bundle from persisted data
         val prefs = appContext.getSharedPreferences("slate_widget_state", Context.MODE_PRIVATE)
-        val widgetJson = prefs.getString("widget_$instanceId", null)
-        if (widgetJson == null) return Result.failure()
+        val manifestJson = prefs.getString("manifest_$instanceId", null)
+        val manifest = try {
+            if (manifestJson != null) Json.decodeFromString<WidgetManifest>(manifestJson) else WidgetManifest()
+        } catch (_: Exception) {
+            WidgetManifest()
+        }
 
-        // In production we'd unpack the .slate bundle and render; here we signal refresh
-        val intent = android.content.Intent(BrandConfig.ACTION_REFRESH_WIDGET)
-        intent.putExtra(BrandConfig.EXTRA_INSTANCE_ID, instanceId)
-        appContext.sendBroadcast(intent)
+        // Sync HTTPS weather + configured RSS/API feeds (offline falls back to cached snapshot)
+        val vault = SecretVault(appContext)
+        val registry = DataProviderRegistry(appContext, vault)
+        runBlocking { registry.syncWebData(instanceId, manifest) }
+
+        appContext.sendBroadcast(Intent(BrandConfig.ACTION_REFRESH_WIDGET).apply {
+            putExtra(BrandConfig.EXTRA_INSTANCE_ID, instanceId)
+        })
 
         return Result.success()
     }

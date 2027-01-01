@@ -37,9 +37,9 @@ class SlateRenderService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        tokenEngine = SlateTokenEngine(this)
-        dataProviderRegistry = DataProviderRegistry(this, secretVault)
         secretVault = SecretVault(this)
+        dataProviderRegistry = DataProviderRegistry(this, secretVault)
+        tokenEngine = SlateTokenEngine(this, dataProviderRegistry)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

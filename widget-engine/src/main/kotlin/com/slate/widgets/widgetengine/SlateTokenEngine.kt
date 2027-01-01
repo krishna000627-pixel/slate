@@ -6,25 +6,34 @@ import com.slate.widgets.coreconfig.BrandConfig
 import com.slate.widgets.databridge.SecretVault
 import kotlin.math.roundToInt
 
-class SlateTokenEngine(private val context: Context) {
+class SlateTokenEngine(
+    private val context: Context,
+    private val dataProviderRegistry: com.slate.widgets.widgetengine.data.DataProviderRegistry? = null
+) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences("slate_token_cache", Context.MODE_PRIVATE)
 
+    /** Dynamic web/RSS/API tokens available for the current widget instance. */
+    var dynamicTokens: Map<String, String> = emptyMap()
+
+    /** Resolve {{token}} using dynamic web tokens, inputs, then system tokens. */
+    private fun resolveAny(token: String, inputs: Map<String, String>): String {
+        return when {
+            dynamicTokens.containsKey(token) -> dynamicTokens[token]!!
+            inputs.containsKey(token) -> inputs[token]!!
+            else -> BrandConfig.SYSTEM_TOKENS[token]?.invoke() ?: ""
+        }
+    }
+
     // ---- HTML/CSS/JS token: {{key}} -> "value" ----
     fun resolveHtml(html: String, inputs: Map<String, String>): String {
-        var result = html
+        val webTokens = dataProviderRegistry?.gatherAll() ?: emptyMap()
+        val allInputs = webTokens + inputs
 
-        // Replace input-bound tokens first
-        inputs.forEach { (key, value) ->
-            result = result.replace("{{$key}}", value, ignoreCase = false)
+        // Replace all {{token}} placeholders in one pass (supports dots, dashes, underscores)
+        return Regex("\\{\\{([A-Za-z0-9_.\\-]+)\\}\\}").replace(html) { match ->
+            resolveAny(match.groupValues[1], allInputs)
         }
-
-        // Replace system tokens
-        BrandConfig.SYSTEM_TOKENS.forEach { (token, resolver) ->
-            result = result.replace("{{$token}}", resolver(), ignoreCase = false)
-        }
-
-        return result
     }
 
     // ---- CSS normalized variable: var(--key) -> 0.0-1.0 float ----
@@ -39,16 +48,17 @@ class SlateTokenEngine(private val context: Context) {
 
     // ---- JS bridge property: window.slate.prop ----
     fun buildBridgeJson(inputs: Map<String, String>): String {
+        val allInputs = (dataProviderRegistry?.gatherAll() ?: emptyMap()) + dynamicTokens + inputs
         val sb = StringBuilder("window.slate = window.slate || {};\n")
         BrandConfig.SYSTEM_TOKENS.keys.forEach { token ->
             sb.append("Object.defineProperty(window.slate, '${token.toCamelCase()}', { get: () => '${resolveToken(token)}' });\n")
         }
-        inputs.forEach { (key, value) ->
+        allInputs.forEach { (key, value) ->
             sb.append("Object.defineProperty(window.slate, '${key.toCamelCase()}', { get: () => '${value.escapeJs()}' });\n")
         }
         sb.append("window.slate.data = window.slate.data || {};\n")
-        inputs.forEach { (key, value) ->
-            sb.append("window.slate.data['${key.escapeJs()}'] = '${value.escapeJs()}';\\n")
+        allInputs.forEach { (key, value) ->
+            sb.append("window.slate.data['${key.escapeJs()}'] = '${value.escapeJs()}';\n")
         }
         sb.append("window.slate.setInput = function(key, value) {\n")
         sb.append("  window.slate.data[key] = value;\n")

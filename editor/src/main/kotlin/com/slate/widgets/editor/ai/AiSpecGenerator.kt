@@ -64,8 +64,22 @@ object AiSpecGenerator {
         - Use html.light / html.dark for theme variants
         - Use @media (max-width: 320px) etc. for size breakpoints (sm, md, lg)
 
+        ## Live Web Data (HTTPS-only JSON & RSS/Atom)
+        - Slate fetches HTTPS JSON and RSS/Atom feeds on battery-aware schedules with domain caching.
+        - Endpoints are configured per widget in the Keystore vault:
+            feed_url:<instanceId>       -> RSS/Atom URL (exposes {{rss-title-1}}, {{rss-link-1}}, {{rss-desc-1}}, {{rss-date-1}}, {{rss-count}})
+            feed_url:<instanceId>:news  -> RSS/Atom URL (exposes {{news-title-1}}, {{news-link-1}}, ...)
+            api_url:<instanceId>:<id>   -> JSON API URL (flattened to {{api.<id>.field}} dot-notation tokens)
+        - API keys/secrets are NEVER written in code or exports. Use {{secret:key}} inside endpoint URLs/headers;
+          Slate substitutes the value from the encrypted Keystore vault at fetch time.
+        - Weather + AQI are built in via HTTPS Open-Meteo: {{weather.temperature_2m}} (or {{weather}}), {{aqi}}.
+        - Offline fallback: last cached snapshot is served automatically, so widgets never go blank.
+        - Tap actions can trigger a fetch via data-slate-action="api:<id>"; results broadcast a widget refresh.
+        - Never use http:// — Slate rejects non-HTTPS endpoints (linter code insecure-http).
+        - Never hardcode API keys in widget.js/css/html (linter code secret-leak).
+
         ## Permissions (declare only what you use)
-        battery, weather, media, notifications, calendar, location, health, sensors
+        battery, weather, media, notifications, calendar, location, health, sensors, network
 
         ## Example
         {{"widget.html": "<main><div>{{time}}</div></main>", "widget.css": "main{...}", "widget.js": "// ...", "inputs.json": []}}

@@ -4,22 +4,28 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import com.slate.widgets.coremodel.WidgetManifest
 import com.slate.widgets.databridge.SecretVault
 
 class DataProviderRegistry(
     context: Context,
-    secretVault: SecretVault
+    private val secretVault: SecretVault
 ) {
+    val webDataProvider = WebDataProvider(context, secretVault)
+
     private val timeProvider = TimeProvider(context)
     private val batteryProvider = BatteryProvider(context)
-    private val weatherProvider = WeatherProvider(context, secretVault)
+    private val weatherProvider = WeatherProvider(webDataProvider)
     private val mediaProvider = MediaProvider(context)
     private val connectivityProvider = ConnectivityProvider(context)
     private val healthProvider = HealthProvider(context)
     private val themeProvider = ThemeProvider(context)
 
-    fun gatherAll(): Map<String, String> {
-        return mapOf(
+    // Dynamic web tokens from configured RSS/API endpoints (instanceId -> tokens)
+    private val configuredWebTokens = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+
+    fun gatherAll(permissions: List<String> = emptyList()): Map<String, String> {
+        val base = mutableMapOf(
             "time" to timeProvider.currentTime(),
             "date" to timeProvider.currentDate(),
             "battery-pct" to batteryProvider.percent(),
@@ -32,6 +38,8 @@ class DataProviderRegistry(
             "signal" to connectivityProvider.signalBars(),
             "theme-dark" to themeProvider.isDark().toString()
         )
+        configuredWebTokens.values.forEach { base.putAll(it) }
+        return base
     }
 
     fun resolve(token: String): String? = when {
@@ -45,7 +53,67 @@ class DataProviderRegistry(
         token.startsWith("wifi") -> connectivityProvider.wifiSsid()
         token.startsWith("signal") -> connectivityProvider.signalBars()
         token.startsWith("theme") -> themeProvider.isDark().toString()
-        else -> null
+        else -> configuredWebTokens.values.firstNotNullOfOrNull { it[token] }
+    }
+
+    /**
+     * Load web data for a widget instance.
+     * Endpoints are stored in the Keystore vault under:
+     *   feed_url:<instanceId>          -> RSS/Atom URL
+     *   api_url:<instanceId>:<id>      -> JSON API URL
+     * Secrets referenced as {{secret:key}} inside these URLs are substituted at fetch time.
+     */
+    suspend fun syncWebData(instanceId: String, manifest: WidgetManifest) {
+        val tokens = mutableMapOf<String, String>()
+        tokens.putAll(weatherProvider.fetchLive())
+
+        secretVault.keys()
+            .filter { it.startsWith("feed_url:$instanceId") }
+            .forEach { key ->
+                secretVault.get(key)?.let { url ->
+                    val prefix = key.substringAfter("feed_url:$instanceId").ifEmpty { "rss" }.removePrefix(":")
+                    val result = webDataProvider.fetchRss(url, prefix = prefix)
+                    if (result.ok) tokens.putAll(result.tokens)
+                }
+            }
+
+        secretVault.keys()
+            .filter { it.startsWith("api_url:$instanceId:") }
+            .forEach { key ->
+                val id = key.substringAfter("api_url:$instanceId:")
+                secretVault.get(key)?.let { url ->
+                    val result = webDataProvider.fetchJson(url, prefix = "api.$id")
+                    if (result.ok) tokens.putAll(result.tokens)
+                }
+            }
+
+        configuredWebTokens[instanceId] = tokens
+    }
+
+    /** Fetch an arbitrary HTTPS API by endpoint URL (secret-substituted). */
+    suspend fun fetchApi(instanceId: String, id: String, url: String): WebDataProvider.FetchResult {
+        val result = webDataProvider.fetchJson(url, prefix = "api.$id")
+        if (result.ok) {
+            configuredWebTokens[instanceId] = configuredWebTokens[instanceId].orEmpty() + result.tokens
+        }
+        return result
+    }
+
+    /** Fetch an HTTPS RSS/Atom feed and expose rss-title-N, rss-link-N, etc. */
+    suspend fun fetchRss(instanceId: String, url: String, prefix: String = "rss", maxItems: Int = 10): WebDataProvider.FetchResult {
+        val result = webDataProvider.fetchRss(url, prefix = prefix, maxItems = maxItems)
+        if (result.ok) {
+            configuredWebTokens[instanceId] = configuredWebTokens[instanceId].orEmpty() + result.tokens
+        }
+        return result
+    }
+
+    fun putWebTokens(instanceId: String, tokens: Map<String, String>) {
+        configuredWebTokens[instanceId] = tokens
+    }
+
+    fun clearWebTokens(instanceId: String) {
+        configuredWebTokens.remove(instanceId)
     }
 
     // ---- Individual providers (permission-gated at runtime) ----
@@ -69,10 +137,17 @@ class DataProviderRegistry(
         }
     }
 
-    class WeatherProvider(context: Context, secretVault: SecretVault) {
-        private val secretVault = secretVault
-        fun currentWeather(): String = "--"
-        fun currentAqi(): String = "--"
+    /** HTTPS weather + AQI via Open-Meteo, with cache + offline fallback. */
+    class WeatherProvider(private val web: WebDataProvider) {
+        private val baseUrl = "https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m,relative_humidity_2m,weather_code&air_quality=us_aqi"
+
+        fun currentWeather(): String = web.cachedFor(baseUrl)["weather.temperature_2m"]?.let { "${it}°C" } ?: "--"
+        fun currentAqi(): String = web.cachedFor(baseUrl)["aqi.us_aqi"] ?: "--"
+
+        suspend fun fetchLive(): Map<String, String> {
+            val result = web.fetchJson(baseUrl, prefix = "weather")
+            return result.tokens
+        }
     }
 
     class MediaProvider(private val context: Context) {

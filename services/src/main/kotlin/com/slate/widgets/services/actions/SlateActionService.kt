@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import com.slate.widgets.coreconfig.BrandConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SlateActionService : Service() {
 
@@ -71,7 +75,22 @@ class SlateActionService : Service() {
                 sendBroadcast(Intent(broadcastAction))
             }
             action.startsWith("api:") -> {
-                // Route to data provider / HTTP fetch via SlateDataSyncService
+                val apiId = action.removePrefix("api:")
+                val vault = com.slate.widgets.databridge.SecretVault(this)
+                val url = vault.get("api_url:$instanceId:$apiId")
+                if (url != null) {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        val registry = com.slate.widgets.widgetengine.data.DataProviderRegistry(applicationContext, vault)
+                        val result = registry.fetchApi(instanceId, apiId, url)
+                        withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            sendBroadcast(Intent(BrandConfig.ACTION_REFRESH_WIDGET).apply {
+                                putExtra(BrandConfig.EXTRA_INSTANCE_ID, instanceId)
+                                putExtra("slate_api_ok", result.ok)
+                                putExtra("slate_api_cached", result.cached)
+                            })
+                        }
+                    }
+                }
             }
             action.startsWith("play-pause") -> {
                 // Media control via media session
