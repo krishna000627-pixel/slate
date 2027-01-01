@@ -198,12 +198,14 @@ class WebDataProvider(
 
     private fun flatten(prefix: String, element: JsonElement, out: MutableMap<String, String>, depth: Int = 0) {
         if (depth > 4) return
-        when (element) {
-            is JsonObject -> element.forEach { entry ->
-                flatten(if (prefix.isEmpty()) entry.key else "$prefix.${entry.key}", entry.value, out, depth + 1)
+        if (element is JsonObject) {
+            for (entry in element.entries) {
+                val key = if (prefix.isEmpty()) entry.key else "$prefix.${entry.key}"
+                flatten(key, entry.value, out, depth + 1)
             }
-            is JsonPrimitive -> out[prefix] = element.contentOrNull ?: element.toString()
-            else -> out[prefix] = element.toString()
+        } else {
+            val primitive = element as? kotlinx.serialization.json.JsonPrimitive
+            out[prefix] = primitive?.contentOrNull ?: element.toString()
         }
     }
 
