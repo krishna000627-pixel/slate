@@ -1,0 +1,425 @@
+package com.slate.widgets.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.WbCloudy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slate.widgets.data.SlateTokenEngine
+import com.slate.widgets.model.SlateWidgetPackage
+import com.slate.widgets.ui.theme.SlateColors
+import com.slate.widgets.ui.theme.SlateMonoFont
+import kotlin.math.sin
+
+/**
+ * High-craft native Compose preview renderer for Slate widgets.
+ * Renders crisp 60fps previews matching each widget's tokens and live device telemetry.
+ */
+@Composable
+fun SlateWidgetPreview(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val accent = parseHexColor(widget.inputValues["accent"] ?: widget.manifest.accentHex)
+    when (widget.manifest.id) {
+        "starter-battery-ring" -> BatteryRingPreview(snapshot, accent, compact, modifier)
+        "starter-weather-aqi" -> WeatherGlassPreview(snapshot, compact, modifier)
+        "starter-now-playing" -> WavyMediaPreview(snapshot, accent, compact, modifier)
+        "starter-habit-counter" -> HabitCounterPreview(widget, compact, modifier)
+        "starter-daily-checklist" -> ChecklistPreview(widget, compact, modifier)
+        else -> HorizonClockPreview(snapshot, accent, compact, modifier)
+    }
+}
+
+@Composable
+private fun HorizonClockPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    accent: Color,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val progress = snapshot.normalizedValues["day-progress"] ?: 0.56f
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                snapshot.displayValues["date"] ?: "Sat, Jan 2",
+                color = SlateColors.TextSecondary,
+                fontSize = if (compact) 8.sp else 12.sp
+            )
+            Text(
+                snapshot.displayValues["day-progress-pct"] ?: "56%",
+                color = SlateColors.AccentLime,
+                fontFamily = SlateMonoFont,
+                fontSize = if (compact) 8.sp else 11.sp
+            )
+        }
+        Text(
+            snapshot.displayValues["time"] ?: "10:42",
+            color = SlateColors.TextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (compact) 18.sp else 34.sp,
+            letterSpacing = (-1).sp
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compact) 4.dp else 7.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(SlateColors.BorderSubtle)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.coerceIn(0.08f, 1f))
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Brush.horizontalGradient(listOf(accent, SlateColors.AccentLime)))
+            )
+        }
+    }
+}
+
+@Composable
+private fun BatteryRingPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    accent: Color,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val pct = snapshot.normalizedValues["battery"] ?: 0.84f
+    val pctLabel = snapshot.displayValues["battery-pct"] ?: "84%"
+    val state = snapshot.displayValues["battery-state"] ?: "Charging"
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF0E0D14))
+            .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val ringSize = if (compact) 52.dp else 104.dp
+        Box(modifier = Modifier.size(ringSize), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = (if (compact) 6.dp else 11.dp).toPx()
+                drawArc(
+                    color = Color(0xFF262533),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    size = Size(size.width, size.height)
+                )
+                drawArc(
+                    color = accent,
+                    startAngle = -90f,
+                    sweepAngle = pct * 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    size = Size(size.width, size.height)
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = pctLabel,
+                    color = SlateColors.TextPrimary,
+                    fontFamily = SlateMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 11.sp else 20.sp
+                )
+                if (!compact) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(state, color = SlateColors.TextSecondary, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeatherGlassPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xDD273352), Color(0xCC161B29))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column {
+                Text(
+                    snapshot.displayValues["temp"] ?: "27°C",
+                    color = SlateColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 18.sp else 32.sp
+                )
+                Text(
+                    snapshot.displayValues["weather-condition"] ?: "Partly cloudy",
+                    color = SlateColors.TextSecondary,
+                    fontSize = if (compact) 7.sp else 11.sp
+                )
+            }
+            if (!compact) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SlateColors.SuccessTint)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        "AQI ${snapshot.displayValues["aqi"] ?: "34"}",
+                        color = SlateColors.SuccessGreen,
+                        fontFamily = SlateMonoFont,
+                        fontSize = 10.sp
+                    )
+                }
+            } else {
+                Icon(Icons.Rounded.WbCloudy, null, tint = SlateColors.AccentSky, modifier = Modifier.size(16.dp))
+            }
+        }
+        if (!compact) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Humidity ${snapshot.displayValues["humidity"] ?: "58%"}", color = SlateColors.TextSecondary, fontSize = 11.sp)
+                Text("Wind ${snapshot.displayValues["wind"] ?: "11 km/h"}", color = SlateColors.TextSecondary, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WavyMediaPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    accent: Color,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF2B2145), SlateColors.SurfaceCard)))
+            .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 9.dp else 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .size(if (compact) 22.dp else 36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(accent.copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(if (compact) 14.dp else 20.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    snapshot.displayValues["media-title"] ?: "Midnight Drive",
+                    color = SlateColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 9.sp else 14.sp,
+                    maxLines = 1
+                )
+                Text(
+                    snapshot.displayValues["media-artist"] ?: "Lumen",
+                    color = SlateColors.TextSecondary,
+                    fontSize = if (compact) 7.sp else 11.sp,
+                    maxLines = 1
+                )
+            }
+        }
+        // Expressive wavy scrubber
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compact) 10.dp else 16.dp)
+        ) {
+            val midY = size.height / 2f
+            val path = Path().apply {
+                moveTo(0f, midY)
+                var x = 0f
+                val activeW = size.width * 0.62f
+                while (x <= activeW) {
+                    val y = midY + sin(x / 10f) * (size.height * 0.28f)
+                    lineTo(x, y)
+                    x += 4f
+                }
+            }
+            drawPath(path, color = SlateColors.AccentLime, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            drawLine(
+                color = SlateColors.BorderSubtle,
+                start = Offset(size.width * 0.64f, midY),
+                end = Offset(size.width, midY),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        if (!compact) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.SkipPrevious, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Pause, null, tint = SlateColors.OnLavender, modifier = Modifier.size(16.dp))
+                }
+                Icon(Icons.Rounded.SkipNext, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HabitCounterPreview(
+    widget: SlateWidgetPackage,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val label = widget.inputValues["habit_label"] ?: "Hydration"
+    val count = widget.inputValues["count"] ?: "5"
+    val goal = widget.inputValues["goal"] ?: "8"
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF101F18))
+            .border(1.dp, SlateColors.SuccessGreen.copy(alpha = 0.25f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = SlateColors.SuccessGreen, fontSize = if (compact) 8.sp else 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                count,
+                color = SlateColors.TextPrimary,
+                fontFamily = SlateMonoFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 18.sp else 32.sp
+            )
+            Text(
+                "/$goal",
+                color = SlateColors.TextMuted,
+                fontFamily = SlateMonoFont,
+                fontSize = if (compact) 11.sp else 16.sp,
+                modifier = Modifier.padding(bottom = if (compact) 2.dp else 4.dp)
+            )
+        }
+        if (!compact) {
+            Text("Tap to log", color = SlateColors.TextSecondary, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun ChecklistPreview(
+    widget: SlateWidgetPackage,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val items = listOf(
+        (widget.inputValues["item_1"] ?: "Review UI sketches") to true,
+        (widget.inputValues["item_2"] ?: "Ship v1 release") to false,
+        (widget.inputValues["item_3"] ?: "Evening walk") to false
+    )
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)
+    ) {
+        Text("TODAY", color = SlateColors.AccentLavender, style = MaterialTheme.typography.labelSmall, fontSize = if (compact) 7.sp else 10.sp)
+        items.take(if (compact) 2 else 3).forEach { (text, done) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(
+                    if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (done) SlateColors.AccentLime else SlateColors.TextMuted,
+                    modifier = Modifier.size(if (compact) 10.dp else 14.dp)
+                )
+                Text(
+                    text,
+                    color = if (done) SlateColors.TextMuted else SlateColors.TextPrimary,
+                    fontSize = if (compact) 8.sp else 12.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}

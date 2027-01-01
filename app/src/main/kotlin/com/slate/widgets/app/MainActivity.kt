@@ -1,0 +1,405 @@
+package com.slate.widgets.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.slate.widgets.config.BrandConfig
+import com.slate.widgets.engine.SlateStarterCatalog
+import com.slate.widgets.model.WidgetSize
+import com.slate.widgets.ui.components.BottomNavTab
+import com.slate.widgets.ui.components.SlateBottomBar
+import com.slate.widgets.ui.onboarding.OnboardingFlow
+import com.slate.widgets.ui.screens.CodeEditorScreen
+import com.slate.widgets.ui.screens.CollectionDetailScreen
+import com.slate.widgets.ui.screens.CollectionsScreen
+import com.slate.widgets.ui.screens.ExploreScreen
+import com.slate.widgets.ui.screens.HomeScreen
+import com.slate.widgets.ui.screens.ProfileScreen
+import com.slate.widgets.ui.screens.SettingsScreen
+import com.slate.widgets.ui.screens.VisualEditorScreen
+import com.slate.widgets.ui.screens.WidgetDetailScreen
+import com.slate.widgets.ui.sheets.CodeReferenceSheet
+import com.slate.widgets.ui.sheets.NewWidgetSheet
+import com.slate.widgets.ui.sheets.PresetPickerSheet
+import com.slate.widgets.ui.sheets.SendToAiSheet
+import com.slate.widgets.ui.theme.SlateColors
+import com.slate.widgets.ui.theme.SlateTheme
+
+class MainActivity : ComponentActivity() {
+
+    private var pendingImportUri by mutableStateOf<Uri?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleIncomingIntent(intent)
+
+        val app = application as SlateApplication
+        setContent {
+            val vm: SlateMainViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        SlateMainViewModel(app) as T
+                }
+            )
+            SlateAppRoot(
+                vm = vm,
+                pendingImportUri = pendingImportUri,
+                onConsumeImportUri = { pendingImportUri = null }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            intent.data?.let { uri -> pendingImportUri = uri }
+        }
+    }
+}
+
+@Composable
+private fun SlateAppRoot(
+    vm: SlateMainViewModel,
+    pendingImportUri: Uri?,
+    onConsumeImportUri: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs by vm.preferences.collectAsState()
+    val widgets by vm.allWidgets.collectAsState()
+    val collections by vm.collections.collectAsState()
+    val snapshot by vm.snapshot.collectAsState()
+    val liveCount by vm.liveWidgetCount.collectAsState()
+    val isGenerating by vm.isGenerating.collectAsState()
+    val toast by vm.toastMessage.collectAsState()
+    val importedPreview by vm.importedPreview.collectAsState()
+
+    var route by remember(prefs.onboardingCompleted) {
+        mutableStateOf<MainRoute>(if (prefs.onboardingCompleted) MainRoute.Home else MainRoute.Onboarding)
+    }
+    var selectedTab by remember { mutableStateOf(BottomNavTab.HOME) }
+    var promptText by remember { mutableStateOf("") }
+
+    var showNewWidgetSheet by remember { mutableStateOf(false) }
+    var showSendToAiSheet by remember { mutableStateOf(false) }
+    var showPresetPicker by remember { mutableStateOf(false) }
+    var showCodeRef by remember { mutableStateOf(false) }
+
+    val snackbarHost = remember { SnackbarHostState() }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importSlateUri(context, uri)
+    }
+
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            context.contentResolver.openOutputStream(uri)?.use { out -> vm.exportBackup(out) }
+        }
+    }
+
+    LaunchedEffect(pendingImportUri) {
+        pendingImportUri?.let { uri ->
+            vm.importSlateUri(context, uri)
+            onConsumeImportUri()
+        }
+    }
+
+    LaunchedEffect(toast) {
+        toast?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearToast()
+        }
+    }
+
+    SlateTheme(darkTheme = prefs.darkMode) {
+        if (route is MainRoute.Onboarding) {
+            OnboardingFlow(
+                initialPrefs = prefs,
+                onSaveInterests = vm::updateInterests,
+                onSaveUnits = vm::updateUnits,
+                onFinish = {
+                    vm.completeOnboarding()
+                    route = MainRoute.Home
+                }
+            )
+            return@SlateTheme
+        }
+
+        val showBottomBar = route is MainRoute.Home ||
+            route is MainRoute.Explore ||
+            route is MainRoute.Collections ||
+            route is MainRoute.Profile
+
+        Scaffold(
+            containerColor = SlateColors.BgCanvas,
+            snackbarHost = { SnackbarHost(snackbarHost) },
+            bottomBar = {
+                if (showBottomBar) {
+                    SlateBottomBar(
+                        selectedTab = selectedTab,
+                        onSelectTab = { tab ->
+                            when (tab) {
+                                BottomNavTab.CREATE -> showNewWidgetSheet = true
+                                BottomNavTab.HOME -> { selectedTab = tab; route = MainRoute.Home }
+                                BottomNavTab.EXPLORE -> { selectedTab = tab; route = MainRoute.Explore }
+                                BottomNavTab.COLLECTIONS -> { selectedTab = tab; route = MainRoute.Collections }
+                                BottomNavTab.PROFILE -> { selectedTab = tab; route = MainRoute.Profile }
+                            }
+                        },
+                        modifier = Modifier.navigationBarsPadding()
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(innerPadding)
+            ) {
+                when (val r = route) {
+                    MainRoute.Home -> HomeScreen(
+                        widgets = widgets,
+                        snapshot = snapshot,
+                        liveCount = liveCount,
+                        isGenerating = isGenerating,
+                        promptText = promptText,
+                        onPromptChange = { promptText = it },
+                        onSubmitPrompt = { p ->
+                            vm.generateWithAi(p, WidgetSize.S_4X2) { built ->
+                                promptText = ""
+                                route = MainRoute.WidgetDetail(built.manifest.id)
+                            }
+                        },
+                        onOpenSendToAi = { showSendToAiSheet = true },
+                        onOpenQr = { vm.showMessage("Point camera at a Slate QR code or import a .slate file") },
+                        onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
+                        onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) }
+                    )
+
+                    MainRoute.Explore -> ExploreScreen(
+                        widgets = widgets,
+                        snapshot = snapshot,
+                        onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
+                        onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) },
+                        onOpenQr = { vm.showMessage("QR Scanner ready — tap Import .slate in Create sheet") }
+                    )
+
+                    MainRoute.Collections -> CollectionsScreen(
+                        collections = collections,
+                        widgets = widgets,
+                        snapshot = snapshot,
+                        onOpenCollection = { id -> route = MainRoute.CollectionDetail(id) },
+                        onCreateCollection = vm::createCollection
+                    )
+
+                    MainRoute.Profile -> ProfileScreen(
+                        widgetCount = widgets.size,
+                        onOpenSettings = { route = MainRoute.Settings },
+                        onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
+                        onImportBackup = { importLauncher.launch(arrayOf("*/*")) },
+                        onSignInClick = { vm.showMessage("Cloud sync is optional — all drafts are stored locally on this phone.") }
+                    )
+
+                    is MainRoute.CollectionDetail -> {
+                        val col = vm.getCollection(r.collectionId) ?: collections.first()
+                        CollectionDetailScreen(
+                            collection = col,
+                            widgets = widgets,
+                            snapshot = snapshot,
+                            onBack = { route = MainRoute.Collections; selectedTab = BottomNavTab.COLLECTIONS },
+                            onShare = { vm.showMessage("Copied share link for ${col.title}") },
+                            onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) }
+                        )
+                    }
+
+                    is MainRoute.WidgetDetail -> {
+                        val w = vm.getWidget(r.widgetId) ?: widgets.first()
+                        WidgetDetailScreen(
+                            widget = w,
+                            snapshot = snapshot,
+                            onBack = {
+                                route = when (selectedTab) {
+                                    BottomNavTab.EXPLORE -> MainRoute.Explore
+                                    BottomNavTab.COLLECTIONS -> MainRoute.Collections
+                                    BottomNavTab.PROFILE -> MainRoute.Profile
+                                    else -> MainRoute.Home
+                                }
+                            },
+                            onToggleFavorite = { vm.toggleFavorite(w.manifest.id) },
+                            onShare = { vm.showMessage("Export ${w.manifest.name}${BrandConfig.FILE_EXT} from editor") },
+                            onRemix = {
+                                val remixed = vm.remixWidget(w)
+                                route = MainRoute.VisualEditor(remixed.manifest.id)
+                            },
+                            onAddToHome = { sizeKey -> vm.pinToHomeScreen(context, w, sizeKey) }
+                        )
+                    }
+
+                    is MainRoute.VisualEditor -> {
+                        val w = vm.getWidget(r.widgetId) ?: widgets.first()
+                        VisualEditorScreen(
+                            widget = w,
+                            snapshot = snapshot,
+                            onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
+                            onSwitchToCode = { updated ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Code")
+                                route = MainRoute.CodeEditor(updated.manifest.id)
+                            },
+                            onOpenPresets = { showPresetPicker = true },
+                            onSave = { updated ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Visual save")
+                                vm.showMessage("Saved ${updated.manifest.name}")
+                            },
+                            onPin = { updated, sizeKey ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
+                                vm.pinToHomeScreen(context, updated, sizeKey)
+                            }
+                        )
+                    }
+
+                    is MainRoute.CodeEditor -> {
+                        val w = vm.getWidget(r.widgetId) ?: widgets.first()
+                        CodeEditorScreen(
+                            widget = w,
+                            snapshot = snapshot,
+                            onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
+                            onSwitchToVisual = { updated ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Visual")
+                                route = MainRoute.VisualEditor(updated.manifest.id)
+                            },
+                            onOpenReference = { showCodeRef = true },
+                            onSave = { updated ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Code save")
+                                vm.showMessage("Saved ${updated.manifest.name}")
+                            },
+                            onPin = { updated, sizeKey ->
+                                vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
+                                vm.pinToHomeScreen(context, updated, sizeKey)
+                            }
+                        )
+                    }
+
+                    MainRoute.Settings -> SettingsScreen(
+                        prefs = prefs,
+                        hasKey = vm.hasApiKey(prefs.aiProvider),
+                        onBack = { route = MainRoute.Profile; selectedTab = BottomNavTab.PROFILE },
+                        onToggleDarkMode = vm::setDarkMode,
+                        onSaveAi = vm::saveAiSettings
+                    )
+
+                    MainRoute.Onboarding -> Unit
+                }
+            }
+        }
+
+        // Modal Bottom Sheets
+        if (showNewWidgetSheet) {
+            NewWidgetSheet(
+                onDismiss = { showNewWidgetSheet = false },
+                onDescribeIt = { showSendToAiSheet = true },
+                onCodeEditor = {
+                    val blank = vm.createBlankDraft()
+                    route = MainRoute.CodeEditor(blank.manifest.id)
+                },
+                onVisualBlocks = {
+                    val blank = vm.createBlankDraft()
+                    route = MainRoute.VisualEditor(blank.manifest.id)
+                },
+                onStarters = { showPresetPicker = true },
+                onImportFile = { importLauncher.launch(arrayOf("*/*")) },
+                onScanQr = { vm.showMessage("QR Scanner ready — paste a slate:// link or import .slate") }
+            )
+        }
+
+        if (showSendToAiSheet) {
+            SendToAiSheet(
+                userPrompt = promptText,
+                onDismiss = { showSendToAiSheet = false },
+                onImportTap = { importLauncher.launch(arrayOf("*/*")) },
+                onCopied = vm::showMessage
+            )
+        }
+
+        if (showPresetPicker) {
+            PresetPickerSheet(
+                presets = SlateStarterCatalog.presets,
+                snapshot = snapshot,
+                onDismiss = { showPresetPicker = false },
+                onPick = { preset ->
+                    val copy = vm.remixWidget(preset)
+                    route = MainRoute.VisualEditor(copy.manifest.id)
+                }
+            )
+        }
+
+        if (showCodeRef) {
+            CodeReferenceSheet(
+                onDismiss = { showCodeRef = false },
+                onInsertSnippet = { snippet -> vm.showMessage("Copied: $snippet") },
+                onDontShowAgain = vm::setHideCodeReference
+            )
+        }
+
+        importedPreview?.let { pkg ->
+            AlertDialog(
+                onDismissRequest = vm::dismissImportPreview,
+                containerColor = SlateColors.SurfaceSheet,
+                title = { Text("Import ${pkg.manifest.name}${BrandConfig.FILE_EXT}?", color = SlateColors.TextPrimary) },
+                text = {
+                    val issues = vm.lintWidget(pkg)
+                    Text(
+                        "${pkg.manifest.description.ifBlank { "Custom Slate widget" }}\nPermissions: ${pkg.manifest.permissions.joinToString(", ").ifBlank { "none" }}\nLint notes: ${issues.size}",
+                        color = SlateColors.TextSecondary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val id = pkg.manifest.id
+                            vm.confirmImportPreview()
+                            route = MainRoute.WidgetDetail(id)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+                    ) { Text("Import") }
+                },
+                dismissButton = { TextButton(onClick = vm::dismissImportPreview) { Text("Cancel") } }
+            )
+        }
+    }
+}

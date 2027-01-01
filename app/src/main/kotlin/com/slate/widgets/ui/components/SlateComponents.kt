@@ -1,0 +1,683 @@
+package com.slate.widgets.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slate.widgets.data.SlateTokenEngine
+import com.slate.widgets.model.DiffLine
+import com.slate.widgets.model.DiffLineType
+import com.slate.widgets.model.SlateCollection
+import com.slate.widgets.model.SlateWidgetPackage
+import com.slate.widgets.ui.theme.SlateColors
+import com.slate.widgets.ui.theme.SlateMonoFont
+
+/** Stacked isometric two-layer Slate logo mark (lavender + electric lime). */
+@Composable
+fun SlateLogoMark(size: Dp = 28.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val cardSize = w * 0.62f
+        val r = CornerRadius(w * 0.18f, w * 0.18f)
+        rotate(degrees = -8f, pivot = Offset(w * 0.42f, w * 0.42f)) {
+            drawRoundRect(
+                color = SlateColors.AccentLavender,
+                topLeft = Offset(w * 0.08f, w * 0.08f),
+                size = androidx.compose.ui.geometry.Size(cardSize, cardSize),
+                cornerRadius = r
+            )
+        }
+        rotate(degrees = 6f, pivot = Offset(w * 0.58f, w * 0.58f)) {
+            drawRoundRect(
+                color = SlateColors.AccentLime,
+                topLeft = Offset(w * 0.30f, w * 0.30f),
+                size = androidx.compose.ui.geometry.Size(cardSize, cardSize),
+                cornerRadius = r
+            )
+        }
+    }
+}
+
+/** Diagonal indigo -> slate -> teal backdrop with optional dot-grid overlay. */
+@Composable
+fun MeshBackdrop(
+    modifier: Modifier = Modifier,
+    startColor: Color = SlateColors.MeshIndigo,
+    midColor: Color = SlateColors.MeshSlate,
+    endColor: Color = SlateColors.MeshTeal,
+    showDotGrid: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier.background(
+            Brush.linearGradient(
+                colors = listOf(startColor, midColor, endColor),
+                start = Offset.Zero,
+                end = Offset(900f, 900f)
+            )
+        )
+    ) {
+        if (showDotGrid) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val spacing = 22.dp.toPx()
+                val radius = 1.dp.toPx()
+                var x = spacing / 2f
+                while (x < size.width) {
+                    var y = spacing / 2f
+                    while (y < size.height) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.09f),
+                            radius = radius,
+                            center = Offset(x, y)
+                        )
+                        y += spacing
+                    }
+                    x += spacing
+                }
+            }
+        }
+        content()
+    }
+}
+
+@Composable
+fun MotionBadge(text: String = "Motion", outlined: Boolean = true, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (outlined) Color(0xCC11130C) else SlateColors.AccentLimeSoft)
+            .border(
+                width = 1.dp,
+                color = SlateColors.AccentLime.copy(alpha = 0.72f),
+                shape = RoundedCornerShape(999.dp)
+            )
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = SlateColors.AccentLime,
+            modifier = Modifier.size(12.dp)
+        )
+        Text(
+            text = text,
+            color = SlateColors.AccentLime,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+fun SegmentedPill(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEachIndexed { idx, label ->
+            val selected = idx == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (selected) SlateColors.AccentLavenderSoft else Color.Transparent)
+                    .clickable { onSelect(idx) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    color = if (selected) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FilterChipRow(
+    chips: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        chips.forEach { label ->
+            val isSelected = label == selected
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (isSelected) SlateColors.AccentLavender else SlateColors.SurfaceCard)
+                    .border(
+                        1.dp,
+                        if (isSelected) Color.Transparent else SlateColors.BorderSubtle,
+                        RoundedCornerShape(999.dp)
+                    )
+                    .clickable { onSelect(label) }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    color = if (isSelected) SlateColors.OnLavender else SlateColors.TextPrimary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ModeTogglePill(
+    isCodeMode: Boolean,
+    onSelectCode: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(SlateColors.SurfaceSheet)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 40.dp, height = 34.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (!isCodeMode) SlateColors.AccentLavenderSoft else Color.Transparent)
+                .clickable { onSelectCode(false) },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.GridView,
+                contentDescription = "Visual Blocks",
+                tint = if (!isCodeMode) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(width = 40.dp, height = 34.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (isCodeMode) SlateColors.AccentLavenderSoft else Color.Transparent)
+                .clickable { onSelectCode(true) },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.Code,
+                contentDescription = "Code IDE",
+                tint = if (isCodeMode) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun SizeSelectorRow(
+    sizes: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        sizes.forEach { size ->
+            val active = size == selected
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (active) SlateColors.AccentLavender else SlateColors.SurfaceSheet)
+                    .border(
+                        1.dp,
+                        if (active) Color.Transparent else SlateColors.BorderSubtle,
+                        RoundedCornerShape(999.dp)
+                    )
+                    .clickable { onSelect(size) }
+                    .padding(horizontal = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = size.replace('x', '×'),
+                    color = if (active) SlateColors.OnLavender else SlateColors.TextPrimary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun InlineDiffCard(lines: List<DiffLine>, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(SlateColors.BgCode)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(14.dp))
+            .padding(vertical = 8.dp)
+    ) {
+        lines.forEach { line ->
+            val bg = when (line.type) {
+                DiffLineType.ADD -> SlateColors.SuccessTint
+                DiffLineType.REMOVE -> SlateColors.ErrorTint
+                DiffLineType.CONTEXT -> Color.Transparent
+            }
+            val prefix = when (line.type) {
+                DiffLineType.ADD -> "+"
+                DiffLineType.REMOVE -> "-"
+                DiffLineType.CONTEXT -> " "
+            }
+            val textColor = when (line.type) {
+                DiffLineType.ADD -> SlateColors.SuccessGreen
+                DiffLineType.REMOVE -> SlateColors.ErrorRed
+                DiffLineType.CONTEXT -> SlateColors.TextSecondary
+            }
+            Text(
+                text = "$prefix ${line.text}",
+                color = textColor,
+                fontFamily = SlateMonoFont,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(bg)
+                    .padding(horizontal = 12.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun WidgetInfoCard(text: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "WIDGET INFO",
+            color = SlateColors.TextMuted,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.sp
+        )
+        Text(
+            text = text,
+            color = SlateColors.TextSecondary,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+@Composable
+fun WidgetShowcaseCard(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    showCreatorFooter: Boolean = true,
+    isPinnedBadge: Boolean = false,
+    onClick: () -> Unit,
+    onQuickAdd: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+    ) {
+        MeshBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(196.dp)
+                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+            showDotGrid = false
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                SlateWidgetPreview(
+                    widget = widget,
+                    snapshot = snapshot,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(136.dp)
+                )
+            }
+            if (isPinnedBadge) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xAA16151E))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.PushPin,
+                        contentDescription = null,
+                        tint = SlateColors.AccentLavender,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text("Pinned", color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelSmall)
+                }
+            } else if (widget.manifest.isMotion) {
+                MotionBadge(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
+                )
+            }
+        }
+
+        if (showCreatorFooter) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(SlateColors.AccentLavenderSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = widget.manifest.author.take(1).uppercase().ifBlank { "S" },
+                        color = SlateColors.AccentLavender,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = widget.manifest.name,
+                        color = SlateColors.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = widget.manifest.authorHandle,
+                            color = SlateColors.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (widget.verifiedCreator) {
+                            Icon(
+                                Icons.Rounded.Verified,
+                                contentDescription = null,
+                                tint = SlateColors.AccentLime,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+                if (onQuickAdd != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(SlateColors.AccentLavender)
+                            .clickable(onClick = onQuickAdd),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = "Add to Home",
+                            tint = SlateColors.OnLavender
+                        )
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = widget.manifest.name,
+                color = SlateColors.TextPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun CollectionCollageCard(
+    collection: SlateCollection,
+    widgets: List<SlateWidgetPackage>,
+    snapshot: SlateTokenEngine.Snapshot,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val start = parseHexColor(collection.backdropStartHex, SlateColors.MeshIndigo)
+    val mid = parseHexColor(collection.backdropMidHex, SlateColors.MeshSlate)
+    val end = parseHexColor(collection.backdropEndHex, SlateColors.MeshTeal)
+    val heroWidgets = collection.featuredHeroIds.mapNotNull { id ->
+        widgets.find { it.manifest.id == id }
+    }.ifEmpty { widgets.take(3) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        MeshBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(152.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(18.dp)),
+            startColor = start,
+            midColor = mid,
+            endColor = end
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                heroWidgets.getOrNull(0)?.let { w ->
+                    SlateWidgetPreview(
+                        widget = w,
+                        snapshot = snapshot,
+                        compact = true,
+                        modifier = Modifier
+                            .size(width = 110.dp, height = 74.dp)
+                            .graphicsLayer {
+                                translationX = -22f
+                                translationY = -18f
+                                rotationZ = -6f
+                            }
+                    )
+                }
+                heroWidgets.getOrNull(1)?.let { w ->
+                    SlateWidgetPreview(
+                        widget = w,
+                        snapshot = snapshot,
+                        compact = true,
+                        modifier = Modifier
+                            .size(width = 110.dp, height = 74.dp)
+                            .graphicsLayer {
+                                translationX = 22f
+                                translationY = 4f
+                                rotationZ = 5f
+                            }
+                    )
+                }
+                heroWidgets.getOrNull(2)?.let { w ->
+                    SlateWidgetPreview(
+                        widget = w,
+                        snapshot = snapshot,
+                        compact = true,
+                        modifier = Modifier
+                            .size(width = 122.dp, height = 80.dp)
+                            .graphicsLayer {
+                                translationY = 26f
+                                rotationZ = -1f
+                            }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = collection.title,
+            color = SlateColors.TextPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "${collection.widgetIds.size} widgets · ${collection.visibility.replaceFirstChar { it.uppercaseChar() }}",
+            color = SlateColors.TextSecondary,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+enum class BottomNavTab(val label: String) {
+    HOME("Home"),
+    EXPLORE("Explore"),
+    CREATE("Create"),
+    COLLECTIONS("Collections"),
+    PROFILE("Profile")
+}
+
+@Composable
+fun SlateBottomBar(
+    selectedTab: BottomNavTab,
+    onSelectTab: (BottomNavTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(SlateColors.BgCanvas.copy(alpha = 0.96f))
+            .border(width = 1.dp, color = SlateColors.BorderSubtle.copy(alpha = 0.55f))
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BottomNavTab.entries.forEach { tab ->
+            val active = tab == selectedTab
+            val icon = when (tab) {
+                BottomNavTab.HOME -> Icons.Rounded.Home
+                BottomNavTab.EXPLORE -> Icons.Rounded.Explore
+                BottomNavTab.CREATE -> Icons.Rounded.Add
+                BottomNavTab.COLLECTIONS -> Icons.Rounded.Layers
+                BottomNavTab.PROFILE -> Icons.Rounded.Person
+            }
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onSelectTab(tab) }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 48.dp, height = 28.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) SlateColors.AccentLavenderSoft else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = tab.label,
+                        tint = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Text(
+                    text = tab.label,
+                    color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp
+                )
+            }
+        }
+    }
+}
+
+fun parseHexColor(hex: String, fallback: Color = SlateColors.AccentLavender): Color {
+    return runCatching {
+        Color(android.graphics.Color.parseColor(hex))
+    }.getOrDefault(fallback)
+}
