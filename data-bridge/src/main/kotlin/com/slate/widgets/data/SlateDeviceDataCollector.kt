@@ -78,9 +78,18 @@ object SlateDeviceDataCollector {
         val vpnState = if (activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) "On" else "Off"
         val cellType = if (activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true) "5G" else "Wi-Fi"
 
-        val weatherTempC = 27
+        val cachedWeather = SlateLiveProviders.getCachedWeather(context)
+        val weatherTempC = cachedWeather?.tempC ?: 27
         val weatherTempF = ((weatherTempC * 9) / 5) + 32
         val tempDisplay = if (prefs.tempUnit == "°F") "${weatherTempF}°F" else "${weatherTempC}°C"
+        val windDisplay = if (prefs.distanceUnit == "mi") {
+            "${((cachedWeather?.windKmh ?: 11) * 0.621).toInt()} mph"
+        } else {
+            "${cachedWeather?.windKmh ?: 11} km/h"
+        }
+
+        val calReading = SlateLiveProviders.readCalendarAgenda(context, prefs)
+        val btReading = SlateLiveProviders.readBluetooth(context)
 
         val steps = 6420
         val stepsGoal = 10000
@@ -88,77 +97,80 @@ object SlateDeviceDataCollector {
 
         val uptimeHours = SystemClock.elapsedRealtime() / 3_600_000L
 
-        val display = mapOf(
-            "time" to displayTime,
-            "time-12h" to "$time12 $ampm",
-            "time-24h" to time24,
-            "hour" to SimpleDateFormat(if (prefs.timeFormat == "24h") "HH" else "h", locale).format(now),
-            "minute" to SimpleDateFormat("mm", locale).format(now),
-            "ampm" to ampm,
-            "date" to SimpleDateFormat("EEE, MMM d", locale).format(now),
-            "day" to SimpleDateFormat("EEEE", locale).format(now),
-            "day-short" to SimpleDateFormat("EEE", locale).format(now),
-            "month" to SimpleDateFormat("MMMM", locale).format(now),
-            "month-short" to SimpleDateFormat("MMM", locale).format(now),
-            "year" to SimpleDateFormat("yyyy", locale).format(now),
-            "day-progress" to "${(dayProgress * 100).toInt()}%",
-            "day-progress-pct" to "${(dayProgress * 100).toInt()}%",
-            "next-alarm" to "07:00",
-            "next-event" to "Design review",
-            "next-event-time" to "11:00",
-            "events-today" to "3",
-            "free-until" to "11:00",
-            "battery" to "$batteryPctInt",
-            "battery-pct" to "$batteryPctInt%",
-            "battery-state" to if (isCharging) "Charging" else "Discharging",
-            "battery-temp" to "${"%.1f".format(tempC)}°C",
-            "battery-voltage" to "${"%.2f".format(voltageMv / 1000f)}V",
-            "battery-health" to "Good",
-            "charging" to if (isCharging) "true" else "false",
-            "storage-used" to "${usedBytes / 1_000_000_000L} GB",
-            "storage-free" to "${freeBytes / 1_000_000_000L} GB",
-            "storage-pct" to "${(storagePct * 100).toInt()}%",
-            "ram-used" to "${"%.1f".format(ramUsedGb)} GB",
-            "ram-total" to "${"%.0f".format(ramTotalGb)} GB",
-            "ram-pct" to "${(ramPct * 100).toInt()}%",
-            "device-model" to Build.MODEL,
-            "os-version" to "Android ${Build.VERSION.RELEASE}",
-            "uptime" to "${uptimeHours}h",
-            "temp" to tempDisplay,
-            "temp-c" to "${weatherTempC}°C",
-            "temp-f" to "${weatherTempF}°F",
-            "weather-condition" to "Partly cloudy",
-            "humidity" to "58%",
-            "wind" to if (prefs.distanceUnit == "mi") "7 mph" else "11 km/h",
-            "aqi" to "34",
-            "aqi-label" to "Good",
-            "city" to "Local",
-            "uv-index" to "4",
-            "media-title" to mediaTitle,
-            "media-artist" to mediaArtist,
-            "media-playing" to if (mediaPlaying) "true" else "false",
-            "media-progress" to "42%",
-            "media-duration" to "3:48",
-            "notif-count" to "$notifCount",
-            "unread-count" to "$notifCount",
-            "wifi-state" to wifiState,
-            "cell-type" to cellType,
-            "vpn-state" to vpnState,
-            "bt-device" to "Slate Buds",
-            "bt-battery" to "92%",
-            "earbuds-left" to "90%",
-            "earbuds-right" to "92%",
-            "earbuds-case" to "78%",
-            "steps" to "%,d".format(steps),
-            "steps-goal" to "%,d".format(stepsGoal),
-            "steps-pct" to "${(stepsPct * 100).toInt()}%",
-            "sleep" to "7h 24m",
-            "heart-rate" to "68 bpm",
-            "hrv" to "52 ms",
-            "hydration" to "1.6L",
-            "calories" to "410 kcal",
-            "dark-mode" to if (prefs.darkMode) "true" else "false"
-        )
+        val display = buildMap {
+            put("time", displayTime)
+            put("time-12h", "$time12 $ampm")
+            put("time-24h", time24)
+            put("hour", SimpleDateFormat(if (prefs.timeFormat == "24h") "HH" else "h", locale).format(now))
+            put("minute", SimpleDateFormat("mm", locale).format(now))
+            put("ampm", ampm)
+            put("date", SimpleDateFormat("EEE, MMM d", locale).format(now))
+            put("day", SimpleDateFormat("EEEE", locale).format(now))
+            put("day-short", SimpleDateFormat("EEE", locale).format(now))
+            put("month", SimpleDateFormat("MMMM", locale).format(now))
+            put("month-short", SimpleDateFormat("MMM", locale).format(now))
+            put("year", SimpleDateFormat("yyyy", locale).format(now))
+            put("day-progress", "${(dayProgress * 100).toInt()}%")
+            put("day-progress-pct", "${(dayProgress * 100).toInt()}%")
+            put("next-alarm", "07:00")
+            put("next-event", calReading.nextEvent.ifBlank { "No events left" })
+            put("next-event-time", calReading.nextEventTime)
+            put("events-today", "${calReading.eventsToday}")
+            put("free-until", calReading.freeUntil)
+            for (i in 1..10) {
+                put("agenda-$i", calReading.agenda.getOrElse(i - 1) { "" })
+            }
+            put("battery", "$batteryPctInt")
+            put("battery-pct", "$batteryPctInt%")
+            put("battery-state", if (isCharging) "Charging" else "Discharging")
+            put("battery-temp", "${"%.1f".format(tempC)}°C")
+            put("battery-voltage", "${"%.2f".format(voltageMv / 1000f)}V")
+            put("battery-health", "Good")
+            put("charging", if (isCharging) "true" else "false")
+            put("storage-used", "${usedBytes / 1_000_000_000L} GB")
+            put("storage-free", "${freeBytes / 1_000_000_000L} GB")
+            put("storage-pct", "${(storagePct * 100).toInt()}%")
+            put("ram-used", "${"%.1f".format(ramUsedGb)} GB")
+            put("ram-total", "${"%.0f".format(ramTotalGb)} GB")
+            put("ram-pct", "${(ramPct * 100).toInt()}%")
+            put("device-model", Build.MODEL)
+            put("os-version", "Android ${Build.VERSION.RELEASE}")
+            put("uptime", "${uptimeHours}h")
+            put("temp", tempDisplay)
+            put("temp-c", "${weatherTempC}°C")
+            put("temp-f", "${weatherTempF}°F")
+            put("weather-condition", cachedWeather?.condition ?: "Partly cloudy")
+            put("humidity", "${cachedWeather?.humidityPct ?: 58}%")
+            put("wind", windDisplay)
+            put("aqi", "${cachedWeather?.aqi ?: 34}")
+            put("aqi-label", cachedWeather?.aqiLabel ?: "Good")
+            put("city", cachedWeather?.city ?: "Local")
+            put("uv-index", "${cachedWeather?.uvIndex ?: 4}")
+            put("media-title", mediaTitle)
+            put("media-artist", mediaArtist)
+            put("media-playing", if (mediaPlaying) "true" else "false")
+            put("media-progress", "42%")
+            put("media-duration", "3:48")
+            put("notif-count", "$notifCount")
+            put("unread-count", "$notifCount")
+            put("wifi-state", wifiState)
+            put("cell-type", cellType)
+            put("vpn-state", vpnState)
+            put("bt-device", btReading.connectedDevice.ifBlank { "None" })
+            put("bt-battery", btReading.batteryPct?.let { "$it%" } ?: "--")
+            put("earbuds-left", btReading.batteryPct?.let { "$it%" } ?: "--")
+            put("earbuds-right", btReading.batteryPct?.let { "$it%" } ?: "--")
+            put("earbuds-case", "--")
+            put("steps", "%,d".format(steps))
+            put("steps-goal", "%,d".format(stepsGoal))
+            put("steps-pct", "${(stepsPct * 100).toInt()}%")
+            put("sleep", "7h 24m")
+            put("heart-rate", "68 bpm")
+            put("hrv", "52 ms")
+            put("hydration", "1.6L")
+            put("calories", "410 kcal")
+            put("dark-mode", if (prefs.darkMode) "true" else "false")
+        }
 
         val normalized = mapOf(
             "battery" to batteryPctInt / 100f,

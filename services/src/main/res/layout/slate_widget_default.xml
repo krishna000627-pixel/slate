@@ -1,36 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/slate_widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:padding="14dp"
-    android:background="@drawable/slate_widget_bg">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/slate_widget_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Slate Widget"
-        android:textColor="#A78BFA"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+    <!-- WebView bitmap path (full custom HTML/CSS/SVG + optional frosted wallpaper blur) -->
+    <ImageView
+        android:id="@+id/slate_widget_bitmap"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:visibility="gone"
+        android:contentDescription="Slate widget" />
 
-    <TextView
-        android:id="@+id/slate_widget_time"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="12:00"
-        android:textColor="#F5F4F8"
-        android:textSize="28sp"
-        android:textStyle="bold" />
+    <!-- Fast-path native RemoteViews fallback -->
+    <LinearLayout
+        android:id="@+id/slate_widget_fallback"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="14dp"
+        android:background="@drawable/slate_widget_bg">
 
-    <TextView
-        android:id="@+id/slate_widget_meta"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Tap to refresh"
-        android:textColor="#A4A1B5"
-        android:textSize="11sp" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/slate_widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Slate Widget"
+            android:textColor="#A78BFA"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/slate_widget_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="12:00"
+            android:textColor="#F5F4F8"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/slate_widget_meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tap to refresh"
+            android:textColor="#A4A1B5"
+            android:textSize="11sp" />
+    </LinearLayout>
+</FrameLayout>

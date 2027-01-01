@@ -11,9 +11,11 @@ import androidx.lifecycle.viewModelScope
 import com.slate.widgets.data.CollectionEntity
 import com.slate.widgets.data.DraftEntity
 import com.slate.widgets.data.SlateDeviceDataCollector
+import com.slate.widgets.data.SlateLiveProviders
 import com.slate.widgets.data.SlateTokenEngine
 import com.slate.widgets.data.SlateZipCodec
 import com.slate.widgets.data.VersionEntity
+import com.slate.widgets.data.WidgetInstanceEntity
 import com.slate.widgets.engine.SlateStarterCatalog
 import com.slate.widgets.linter.SlateLinter
 import com.slate.widgets.model.SlateCollection
@@ -102,11 +104,53 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 SlateStarterCatalog.starters.forEach { saveDraft(it, recordVersion = false) }
                 SlateStarterCatalog.curatedCollections.forEach { saveCollection(it) }
             }
+            // Fetch live Open-Meteo HTTPS weather (zero API key) on launch
+            SlateLiveProviders.refreshWeather(getApplication())
+            refreshSnapshot()
         }
     }
 
     fun refreshSnapshot() {
         _snapshot.value = SlateDeviceDataCollector.collect(getApplication(), preferences.value)
+        viewModelScope.launch {
+            SlateLiveProviders.refreshWeather(getApplication())
+            _snapshot.value = SlateDeviceDataCollector.collect(getApplication(), preferences.value)
+        }
+    }
+
+    fun handleQrPayload(raw: String) {
+        val trimmed = raw.trim()
+        runCatching {
+            val payload = when {
+                trimmed.startsWith("slate://import?payload=") ->
+                    trimmed.removePrefix("slate://import?payload=")
+                else -> trimmed
+            }
+            val decodedBytes = runCatching {
+                android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP)
+            }.getOrNull()
+            if (decodedBytes != null) {
+                val asZip = SlateZipCodec.importWidget(decodedBytes.inputStream()).getOrNull()
+                if (asZip != null) {
+                    _importedPreview.value = asZip
+                    return
+                }
+                val text = decodedBytes.decodeToString()
+                if (text.trimStart().startsWith("{")) {
+                    val pkg = SlateZipCodec.json.decodeFromString<SlateWidgetPackage>(text)
+                    _importedPreview.value = pkg
+                    return
+                }
+            }
+            if (trimmed.startsWith("{")) {
+                val pkg = SlateZipCodec.json.decodeFromString<SlateWidgetPackage>(trimmed)
+                _importedPreview.value = pkg
+                return
+            }
+            showMessage("Scanned QR: ${trimmed.take(48)}")
+        }.onFailure {
+            showMessage("Could not parse Slate QR payload")
+        }
     }
 
     fun clearToast() {
@@ -317,6 +361,14 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             PendingIntent.FLAG_IMMUTABLE
         )
         manager.requestPinAppWidget(provider, null, callback)
+        viewModelScope.launch {
+            db.draftDao().setPinned(widget.manifest.id, true)
+            val ids = manager.getAppWidgetIds(provider)
+            ids.lastOrNull()?.let { id ->
+                db.widgetInstanceDao().upsert(WidgetInstanceEntity(id, widget.manifest.id, sizeKey))
+            }
+            com.slate.widgets.services.BaseSlateWidgetProvider.refreshAll(context)
+        }
         showMessage("Pinning ${widget.manifest.name} ($sizeKey) to Home Screen")
     }
 

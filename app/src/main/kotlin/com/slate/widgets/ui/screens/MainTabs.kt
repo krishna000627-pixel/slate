@@ -712,36 +712,36 @@ fun CollectionDetailScreen(
 @Composable
 fun ProfileScreen(
     widgetCount: Int,
+    collectionCount: Int,
+    liveCount: Int,
     onOpenSettings: () -> Unit,
     onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit,
-    onSignInClick: () -> Unit
+    onImportBackup: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SlateColors.BgCanvas)
             .padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Account", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
+            Text("Library", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(SlateColors.SurfaceCard)
-                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .background(SlateColors.SuccessTint)
+                        .border(1.dp, SlateColors.SuccessGreen.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Layers, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
-                    Text("$widgetCount", color = SlateColors.TextPrimary, fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold)
+                    Text("Local-first", color = SlateColors.SuccessGreen, fontFamily = SlateMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 IconButton(
                     onClick = onOpenSettings,
@@ -756,72 +756,98 @@ fun ProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(44.dp))
-
-        Box(
-            Modifier
-                .size(84.dp)
-                .clip(CircleShape)
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.PersonOutline, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(36.dp))
-        }
-        Spacer(Modifier.height(18.dp))
-        Text("Login", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Everything works 100% offline. Sign in optionally to publish widgets, get remix credit, and sync across phones.",
-            color = SlateColors.TextSecondary,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
-
-        Spacer(Modifier.height(28.dp))
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            BenefitRow(Icons.Rounded.CloudUpload, "Publish and share by link or QR")
-            BenefitRow(Icons.Rounded.ForkRight, "Get credit for every remix")
-            BenefitRow(Icons.Rounded.Layers, "Restore your library on a new phone")
-        }
-
-        Spacer(Modifier.height(34.dp))
-        Button(
-            onClick = onSignInClick,
+        // Offline local-first summary card
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(999.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SlateColors.AccentLavender,
-                contentColor = SlateColors.OnLavender
-            )
+                .clip(RoundedCornerShape(22.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Sign in with Google", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            SlateLogoMark(44.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Your Slate Workspace", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "All drafts, version history, and API keys stay encrypted on this phone. No account required.",
+                    color = SlateColors.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
-        Spacer(Modifier.height(14.dp))
+        // Stats row
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onExportBackup,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = RoundedCornerShape(999.dp)
-            ) {
-                Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Backup")
-            }
-            OutlinedButton(
-                onClick = onImportBackup,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = RoundedCornerShape(999.dp)
-            ) {
-                Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Restore")
+            LocalStatTile("Drafts", "$widgetCount", SlateColors.AccentLavender, Modifier.weight(1f))
+            LocalStatTile("Collections", "$collectionCount", SlateColors.AccentSky, Modifier.weight(1f))
+            LocalStatTile("Live", "$liveCount", SlateColors.AccentLime, Modifier.weight(1f))
+        }
+
+        // Backup & restore card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Local Backup", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Export every draft and collection as a single .slate-backup.zip file (API secrets are never included).",
+                color = SlateColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onExportBackup,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SlateColors.AccentLavender,
+                        contentColor = SlateColors.OnLavender
+                    )
+                ) {
+                    Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Backup", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = onImportBackup,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Restore")
+                }
             }
         }
+
+        // Privacy & offline guarantees
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BenefitRow(Icons.Rounded.Layers, "Unlimited local drafts and live widgets")
+            BenefitRow(Icons.Rounded.AutoAwesome, "Bring your own AI or use free external prompts")
+            BenefitRow(Icons.Rounded.Settings, "Manage Keystore API keys & theme in Settings")
+        }
+    }
+}
+
+@Composable
+private fun LocalStatTile(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(value, color = accent, fontFamily = SlateMonoFont, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
     }
 }
 

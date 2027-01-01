@@ -8,9 +8,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
+import com.slate.widgets.data.SlateLiveProviders
+
 /**
  * Battery-aware periodic sync worker for live Slate widgets.
- * Respects WorkManager constraints and falls back to cached snapshots when offline.
+ * Fetches Open-Meteo HTTPS weather (zero key) & refreshes all WebView home widgets.
+ * Falls back cleanly to cached snapshots when offline.
  */
 class SlateDataSyncWorker(
     appContext: Context,
@@ -19,9 +22,11 @@ class SlateDataSyncWorker(
 
     override suspend fun doWork(): Result {
         return runCatching {
+            SlateLiveProviders.refreshWeather(applicationContext)
             BaseSlateWidgetProvider.refreshAll(applicationContext)
             Result.success()
         }.getOrElse {
+            BaseSlateWidgetProvider.refreshAll(applicationContext)
             Result.retry()
         }
     }

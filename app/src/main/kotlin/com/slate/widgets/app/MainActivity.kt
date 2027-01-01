@@ -51,6 +51,7 @@ import com.slate.widgets.ui.screens.WidgetDetailScreen
 import com.slate.widgets.ui.sheets.CodeReferenceSheet
 import com.slate.widgets.ui.sheets.NewWidgetSheet
 import com.slate.widgets.ui.sheets.PresetPickerSheet
+import com.slate.widgets.ui.sheets.QrScannerDialog
 import com.slate.widgets.ui.sheets.SendToAiSheet
 import com.slate.widgets.ui.theme.SlateColors
 import com.slate.widgets.ui.theme.SlateTheme
@@ -119,6 +120,7 @@ private fun SlateAppRoot(
     var showSendToAiSheet by remember { mutableStateOf(false) }
     var showPresetPicker by remember { mutableStateOf(false) }
     var showCodeRef by remember { mutableStateOf(false) }
+    var showQrScanner by remember { mutableStateOf(false) }
 
     val snackbarHost = remember { SnackbarHostState() }
 
@@ -207,7 +209,7 @@ private fun SlateAppRoot(
                             }
                         },
                         onOpenSendToAi = { showSendToAiSheet = true },
-                        onOpenQr = { vm.showMessage("Point camera at a Slate QR code or import a .slate file") },
+                        onOpenQr = { showQrScanner = true },
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
                         onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) }
                     )
@@ -217,7 +219,7 @@ private fun SlateAppRoot(
                         snapshot = snapshot,
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
                         onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) },
-                        onOpenQr = { vm.showMessage("QR Scanner ready — tap Import .slate in Create sheet") }
+                        onOpenQr = { showQrScanner = true }
                     )
 
                     MainRoute.Collections -> CollectionsScreen(
@@ -230,10 +232,11 @@ private fun SlateAppRoot(
 
                     MainRoute.Profile -> ProfileScreen(
                         widgetCount = widgets.size,
+                        collectionCount = collections.size,
+                        liveCount = liveCount,
                         onOpenSettings = { route = MainRoute.Settings },
                         onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
-                        onImportBackup = { importLauncher.launch(arrayOf("*/*")) },
-                        onSignInClick = { vm.showMessage("Cloud sync is optional — all drafts are stored locally on this phone.") }
+                        onImportBackup = { importLauncher.launch(arrayOf("*/*")) }
                     )
 
                     is MainRoute.CollectionDetail -> {
@@ -273,9 +276,12 @@ private fun SlateAppRoot(
 
                     is MainRoute.VisualEditor -> {
                         val w = vm.getWidget(r.widgetId) ?: widgets.first()
+                        val versions by remember(w.manifest.id) { vm.observeVersions(w.manifest.id) }
+                            .collectAsState(initial = emptyList())
                         VisualEditorScreen(
                             widget = w,
                             snapshot = snapshot,
+                            versions = versions,
                             onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
                             onSwitchToCode = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Code")
@@ -343,7 +349,17 @@ private fun SlateAppRoot(
                 },
                 onStarters = { showPresetPicker = true },
                 onImportFile = { importLauncher.launch(arrayOf("*/*")) },
-                onScanQr = { vm.showMessage("QR Scanner ready — paste a slate:// link or import .slate") }
+                onScanQr = { showQrScanner = true }
+            )
+        }
+
+        if (showQrScanner) {
+            QrScannerDialog(
+                onDismiss = { showQrScanner = false },
+                onResult = { raw ->
+                    showQrScanner = false
+                    vm.handleQrPayload(raw)
+                }
             )
         }
 

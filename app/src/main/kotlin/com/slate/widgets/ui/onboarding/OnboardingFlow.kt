@@ -371,13 +371,10 @@ private fun WelcomeStep(onGetStarted: () -> Unit, onExistingAccount: () -> Unit)
             PrimaryCtaButton("Get started", onClick = onGetStarted)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    "I already have an account",
-                    color = SlateColors.TextSecondary,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable(onClick = onExistingAccount)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                    "100% local · No account required",
+                    color = SlateColors.TextMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
         }

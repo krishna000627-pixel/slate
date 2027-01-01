@@ -81,6 +81,7 @@ import com.slate.widgets.editor.SlateVisualBlocksEngine
 import com.slate.widgets.editor.VisualBlock
 import com.slate.widgets.linter.SlateLinter
 import com.slate.widgets.model.LintSeverity
+import com.slate.widgets.model.SlateVersionSnapshot
 import com.slate.widgets.model.SlateWidgetPackage
 import com.slate.widgets.model.UserPreferences
 import com.slate.widgets.model.WidgetSize
@@ -88,8 +89,10 @@ import com.slate.widgets.ui.components.MeshBackdrop
 import com.slate.widgets.ui.components.ModeTogglePill
 import com.slate.widgets.ui.components.MotionBadge
 import com.slate.widgets.ui.components.SizeSelectorRow
+import com.slate.widgets.ui.components.SlateCodeVisualTransformation
 import com.slate.widgets.ui.components.SlateWidgetPreview
 import com.slate.widgets.ui.components.WidgetInfoCard
+import com.slate.widgets.ui.sheets.VersionHistorySheet
 import com.slate.widgets.ui.theme.SlateColors
 import com.slate.widgets.ui.theme.SlateMonoFont
 
@@ -318,6 +321,7 @@ fun WidgetDetailScreen(
 fun VisualEditorScreen(
     widget: SlateWidgetPackage,
     snapshot: SlateTokenEngine.Snapshot,
+    versions: List<SlateVersionSnapshot>,
     onBack: () -> Unit,
     onSwitchToCode: (SlateWidgetPackage) -> Unit,
     onOpenPresets: () -> Unit,
@@ -326,11 +330,21 @@ fun VisualEditorScreen(
 ) {
     var draft by remember(widget.manifest.id) { mutableStateOf(widget) }
     var blocks by remember(widget.manifest.id) { mutableStateOf(SlateVisualBlocksEngine.parseBlocks(widget.html)) }
+    var undoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
+    var redoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
     var sizeKey by remember { mutableStateOf(widget.manifest.defaultSize) }
     var canvasMode by remember { mutableStateOf("Preview") }
     var zoom by remember { mutableFloatStateOf(1f) }
     var showAddBlock by remember { mutableStateOf(false) }
     var showLintDialog by remember { mutableStateOf(false) }
+    var showHistorySheet by remember { mutableStateOf(false) }
+
+    fun pushEdit(next: SlateWidgetPackage) {
+        undoStack = (undoStack + draft).takeLast(25)
+        redoStack = emptyList()
+        draft = next
+        blocks = SlateVisualBlocksEngine.parseBlocks(next.html)
+    }
 
     val size = WidgetSize.fromKey(sizeKey)
     val lintIssues = remember(draft) { SlateLinter.lint(draft) }
@@ -378,9 +392,49 @@ fun VisualEditorScreen(
         ) {
             SizeSelectorRow(listOf("2x2", "4x2", "4x4"), sizeKey, onSelect = { sizeKey = it })
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(onClick = {}, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Undo, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = {}, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Redo, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = {}, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.History, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp)) }
+                IconButton(
+                    onClick = {
+                        if (undoStack.isNotEmpty()) {
+                            val prev = undoStack.last()
+                            undoStack = undoStack.dropLast(1)
+                            redoStack = redoStack + draft
+                            draft = prev
+                            blocks = SlateVisualBlocksEngine.parseBlocks(prev.html)
+                        }
+                    },
+                    enabled = undoStack.isNotEmpty(),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Undo,
+                        "Undo",
+                        tint = if (undoStack.isNotEmpty()) SlateColors.TextPrimary else SlateColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        if (redoStack.isNotEmpty()) {
+                            val next = redoStack.last()
+                            redoStack = redoStack.dropLast(1)
+                            undoStack = undoStack + draft
+                            draft = next
+                            blocks = SlateVisualBlocksEngine.parseBlocks(next.html)
+                        }
+                    },
+                    enabled = redoStack.isNotEmpty(),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Redo,
+                        "Redo",
+                        tint = if (redoStack.isNotEmpty()) SlateColors.TextPrimary else SlateColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = { showHistorySheet = true }, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Rounded.History, "Version history", tint = SlateColors.TextPrimary, modifier = Modifier.size(18.dp))
+                }
                 IconButton(onClick = { showLintDialog = true }, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Rounded.Shield,
@@ -495,7 +549,7 @@ fun VisualEditorScreen(
             }
             EditorBarItem(Icons.Rounded.Palette, "Canvas") {
                 val next = if (draft.manifest.accentHex == "#A78BFA") "#CCFF3F" else "#A78BFA"
-                draft = draft.copy(manifest = draft.manifest.copy(accentHex = next))
+                pushEdit(draft.copy(manifest = draft.manifest.copy(accentHex = next)))
             }
             EditorBarItem(Icons.Rounded.Code, "Code") { onSwitchToCode(draft) }
         }
@@ -515,8 +569,8 @@ fun VisualEditorScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(SlateColors.SurfaceCard)
                                 .clickable {
-                                    blocks = blocks + VisualBlock(type = type)
-                                    draft = draft.copy(html = SlateVisualBlocksEngine.generateHtml(blocks))
+                                    val newBlocks = blocks + VisualBlock(type = type)
+                                    pushEdit(draft.copy(html = SlateVisualBlocksEngine.generateHtml(newBlocks)))
                                     showAddBlock = false
                                 }
                                 .padding(12.dp),
@@ -532,12 +586,23 @@ fun VisualEditorScreen(
         )
     }
 
+    if (showHistorySheet) {
+        VersionHistorySheet(
+            currentHtml = draft.html,
+            versions = versions,
+            onDismiss = { showHistorySheet = false },
+            onRestore = { snap ->
+                pushEdit(draft.copy(html = snap.html, css = snap.css, js = snap.js))
+            }
+        )
+    }
+
     if (showLintDialog) {
         LintDialog(
             issues = lintIssues,
             onDismiss = { showLintDialog = false },
             onAutoFix = {
-                draft = SlateLinter.autoFix(draft)
+                pushEdit(SlateLinter.autoFix(draft))
                 showLintDialog = false
             }
         )
@@ -694,7 +759,61 @@ fun CodeEditorScreen(
             Icon(Icons.Rounded.MoreVert, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
         }
 
-        // Full-bleed dark code surface (#0D0C12) with line numbers
+        val fileIssues = remember(lintIssues, activeTab) {
+            val targetFile = when (activeTab) {
+                "CSS" -> BrandConfig.CSS_FILE
+                "JS" -> BrandConfig.JS_FILE
+                else -> BrandConfig.HTML_FILE
+            }
+            lintIssues.filter { it.file == targetFile }
+        }
+        val highlighter = remember(activeTab, fileIssues) {
+            SlateCodeVisualTransformation(activeTab, fileIssues)
+        }
+
+        // Live inline lint diagnostic strip
+        fileIssues.firstOrNull()?.let { firstIssue ->
+            val col = when (firstIssue.severity) {
+                LintSeverity.ERROR -> SlateColors.ErrorRed
+                LintSeverity.WARNING -> SlateColors.AccentLime
+                LintSeverity.INFO -> SlateColors.AccentSky
+            }
+            val bg = when (firstIssue.severity) {
+                LintSeverity.ERROR -> SlateColors.ErrorTint
+                LintSeverity.WARNING -> SlateColors.AccentLimeSoft
+                LintSeverity.INFO -> SlateColors.AccentSkySoft
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(bg)
+                    .clickable { showLintDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "L${firstIssue.line} · ${firstIssue.code}: ${firstIssue.message}",
+                    color = col,
+                    fontFamily = SlateMonoFont,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "Fix",
+                    color = col,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { draft = SlateLinter.autoFix(draft) }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+
+        // Full-bleed dark code surface (#0D0C12) with line numbers + syntax highlighting + lint underlines
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -706,9 +825,10 @@ fun CodeEditorScreen(
             val lineCount = currentText.lines().size.coerceAtLeast(1)
             Column(modifier = Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
                 for (i in 1..lineCount) {
+                    val hasIssue = fileIssues.any { it.line == i }
                     Text(
                         "$i",
-                        color = SlateColors.TextMuted,
+                        color = if (hasIssue) SlateColors.ErrorRed else SlateColors.TextMuted,
                         fontFamily = SlateMonoFont,
                         fontSize = 12.sp,
                         lineHeight = 20.sp
@@ -724,8 +844,9 @@ fun CodeEditorScreen(
                         else -> draft.copy(html = updated)
                     }
                 },
+                visualTransformation = highlighter,
                 textStyle = TextStyle(
-                    color = SlateColors.AccentLime,
+                    color = SlateColors.TextPrimary,
                     fontFamily = SlateMonoFont,
                     fontSize = 12.sp,
                     lineHeight = 20.sp
