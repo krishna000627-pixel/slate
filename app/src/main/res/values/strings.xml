@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Slate</string>
     <string name="widget_label">Slate Widget</string>
+    <string name="widget_description">AI-powered interactive widget</string>
 </resources>

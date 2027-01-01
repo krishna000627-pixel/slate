@@ -8,4 +8,4 @@
     android:previewImage="@mipmap/ic_launcher"
     android:initialLayout="@layout/slate_widget_simple"
     android:widgetCategory="home_screen|keyguard"
-    android:description="Slate widget" />
+    android:description="@string/widget_description" />
