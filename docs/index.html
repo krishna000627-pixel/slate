@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate — AI Widget Spec</title>
+<style>
+  :root{--bg:#0B0A10;--card:#16151E;--sheet:#1B1A24;--border:#2B2938;--lav:#A78BFA;--lime:#CCFF3F;--sky:#60A5FA;--txt:#F5F4F8;--sub:#A4A1B5;--mut:#6F6C80}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Plus Jakarta Sans",Inter,sans-serif;line-height:1.65}
+  header{padding:28px 20px 20px;border-bottom:1px solid var(--border);background:linear-gradient(45deg,#46386D,#232B3A,#2F595E)}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:32px;letter-spacing:-.4px}
+  .badge{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid var(--lime);color:var(--lime);font-size:12px;font-weight:600;margin-bottom:12px}
+  .sub{color:var(--sub);font-size:14px;margin:0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  a.btn,button.btn{display:inline-block;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:var(--sheet);color:var(--txt)}
+  button.btn.primary,a.btn.primary{background:var(--lav);color:#0E0B1A;border-color:var(--lav)}
+  main{padding:24px 20px 60px}
+  pre{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto}
+  code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+  p code,td code,li code{background:var(--sheet);padding:2px 6px;border-radius:6px;color:var(--lime)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border)}
+  th{color:var(--lav);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  h2{font-size:22px;margin:36px 0 12px;color:var(--txt);border-bottom:1px solid var(--border);padding-bottom:8px}
+  h3{font-size:17px;margin:24px 0 10px;color:var(--sky)}
+  blockquote{border-left:3px solid var(--lav);margin:16px 0;padding:8px 16px;background:var(--sheet);border-radius:0 12px 12px 0;color:var(--sub)}
+  ul,ol{padding-left:22px}
+  li{margin:5px 0}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--lime);color:#0E0B1A;padding:10px 20px;border-radius:999px;font-weight:700;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge">SLATE · FREE · BRING YOUR OWN AI</span>
+    <h1>Slate AI Widget Spec</h1>
+    <p class="sub">The complete master prompt for generating <code>.slate</code> widgets with any AI — Gemini, Claude, ChatGPT, OpenRouter, or local Ollama.</p>
+    <div class="actions">
+      <button class="btn primary" id="copy">Copy full prompt</button>
+      <a class="btn" href="https://raw.githubusercontent.com/krishna000627-pixel/slate/main/SLATE_AI_SPEC.md" target="_blank">View raw .md</a>
+      <a class="btn" href="https://github.com/krishna000627-pixel/slate" target="_blank">GitHub repo</a>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="doc">Loading spec…</main>
+<div class="toast" id="toast">Copied full prompt to clipboard</div>
+<script>
+const RAW = 'https://raw.githubusercontent.com/krishna000627-pixel/slate/main/SLATE_AI_SPEC.md';
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function md(s){
+  const lines=s.split('\n');let out=[],inCode=false,codeLang='',buf=[];
+  const inline=t=>t.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  for(let line of lines){
+    if(line.startsWith('```')){
+      if(!inCode){inCode=true;codeLang=line.slice(3).trim();buf=[]}
+      else{out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');inCode=false}
+      continue;
+    }
+    if(inCode){buf.push(line);continue}
+    if(/^#{1,4}\s/.test(line)){const lvl=line.match(/^#+/)[0].length;out.push('<h'+Math.min(lvl+1,4)+'>'+inline(line.replace(/^#+\s/,''))+'</h'+Math.min(lvl+1,4)+'>');continue}
+    if(line.startsWith('> ')){out.push('<blockquote>'+inline(line.slice(2))+'</blockquote>');continue}
+    if(/^\s*[-*]\s/.test(line)){out.push('<li>'+inline(line.replace(/^\s*[-*]\s/,''))+'</li>');continue}
+    if(/^\s*\d+\.\s/.test(line)){out.push('<li>'+inline(line.replace(/^\s*\d+\.\s/,''))+'</li>');continue}
+    if(line.startsWith('|')&&line.includes('|')){
+      if(/^\|[\s\-:|]+\|$/.test(line))continue;
+      const cells=line.split('|').slice(1,-1).map(c=>'<td>'+inline(c.trim())+'</td>').join('');
+      out.push('<tr>'+cells+'</tr>');continue;
+    }
+    if(!line.trim()){if(out.length&&out[out.length-1].startsWith('<tr>'))out.push('</table>');continue}
+    if(out.length&&out[out.length-1].startsWith('<tr>'))out.push('</table>');
+    out.push('<p>'+inline(line)+'</p>');
+  }
+  if(out.length&&out[out.length-1].startsWith('<tr>'))out.push('</table>');
+  return out.join('\n').replace(/(<tr>[\s\S]*?<\/tr>)+/g,m=>'<table>'+m+'</table>');
+}
+fetch(RAW).then(r=>r.text()).then(t=>{
+  document.getElementById('doc').innerHTML=md(t);
+  document.getElementById('copy').onclick=()=>{
+    navigator.clipboard.writeText(t).then(()=>{
+      const el=document.getElementById('toast');el.style.display='block';
+      setTimeout(()=>el.style.display='none',2000);
+    });
+  };
+}).catch(()=>{document.getElementById('doc').innerHTML='<p>Could not load spec. <a href="'+RAW+'">Open raw file</a></p>';});
+</script>
+</body>
+</html>
