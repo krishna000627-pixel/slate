@@ -34,7 +34,7 @@ fun SlateBottomBar(
         "Home" to androidx.compose.material.icons.Icons.Default.Home,
         "Explore" to androidx.compose.material.icons.Icons.Default.Search,
         "Create" to androidx.compose.material.icons.Icons.Default.Add,
-        "Collections" to androidx.compose.material.icons.Icons.Default.Collection,
+        "Collections" to androidx.compose.material.icons.Icons.Default.GridView,
         "Profile" to androidx.compose.material.icons.Icons.Default.Person
     )
 

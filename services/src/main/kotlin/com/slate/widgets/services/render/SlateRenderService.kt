@@ -15,6 +15,7 @@ import com.slate.widgets.databridge.SecretVault
 import com.slate.widgets.databridge.SlateZipCodec
 import com.slate.widgets.databridge.SlateWidgetBundle
 import com.slate.widgets.widgetengine.SlateTokenEngine
+import com.slate.widgets.widgetengine.TapZone
 import com.slate.widgets.widgetengine.data.DataProviderRegistry
 import java.util.concurrent.ConcurrentHashMap
 
@@ -155,12 +156,4 @@ class SlateRenderService : Service() {
         """.trimIndent()
     }
 
-    data class TapZone(
-        val targetId: String,
-        val action: String,
-        val left: Int,
-        val top: Int,
-        val right: Int,
-        val bottom: Int
-    )
 }

@@ -1,16 +1,14 @@
 package com.slate.widgets.editor.ui.theme
 
-import androidx.compose.foundation.text.FontFamily
-import androidx.compose.ui.text.FontStyle
-import androidx.compose.ui.text.FontWeight
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.Unit
 
 object SlateType {
     // Plus Jakarta Sans / Inter for UI, JetBrains Mono for code
-    val uiFontFamily = FontFamily("Plus Jakarta Sans", "Inter")
-    val codeFontFamily = FontFamily("JetBrains Mono")
+    val uiFontFamily = FontFamily.SansSerif
+    val codeFontFamily = FontFamily.Monospace
 
     // Headlines — bold tight-tracked 22–28.sp
     val headlineLarge = TextStyle(

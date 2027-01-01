@@ -57,8 +57,8 @@ class SlateTokenEngine(private val context: Context) {
     }
 
     // Extract tap zones (data-slate-action attributes) from HTML for PendingIntent overlay
-    fun extractTapZones(html: String): List<SlateRenderService.TapZone> {
-        val zones = mutableListOf<SlateRenderService.TapZone>()
+    fun extractTapZones(html: String): List<TapZone> {
+        val zones = mutableListOf<TapZone>()
         val actionRegex = android.util.Pattern.compile(
             "data-slate-action=\"([^\"]+)\"[^>]*id=\"([^\"]+)\"",
             android.util.Pattern.CASE_INSENSITIVE
@@ -67,7 +67,7 @@ class SlateTokenEngine(private val context: Context) {
         while (matcher.find()) {
             val action = matcher.group(1)
             val targetId = matcher.group(2)
-            zones.add(SlateRenderService.TapZone(targetId, action, 0, 0, 0, 0))
+            zones.add(TapZone(targetId, action, 0, 0, 0, 0))
         }
         return zones
     }

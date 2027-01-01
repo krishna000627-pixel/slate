@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TonalElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -145,9 +144,9 @@ fun SlateCard(
     Surface(
         modifier = modifier
             .background(surfaceCard, RoundedCornerShape(card))
-            .then(SlateBorder(modifier)),
+            .border(1.dp, borderSubtle, RoundedCornerShape(card)),
         color = Color.Unspecified,
-        tonalElevation = TonalElevation(elevation),
+        tonalElevation = elevation,
         shape = RoundedCornerShape(card),
         content = content
     )
