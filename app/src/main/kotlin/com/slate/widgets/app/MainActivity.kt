@@ -58,6 +58,7 @@ import com.slate.widgets.ui.sheets.CodeReferenceSheet
 import com.slate.widgets.ui.sheets.NewWidgetSheet
 import com.slate.widgets.ui.sheets.PresetPickerSheet
 import com.slate.widgets.ui.sheets.QrScannerDialog
+import com.slate.widgets.ui.sheets.RemixStudioSheet
 import com.slate.widgets.ui.sheets.SendToAiSheet
 import com.slate.widgets.ui.sheets.WidgetSetupSheet
 import com.slate.widgets.ui.theme.SlateColors
@@ -138,6 +139,8 @@ private fun SlateAppRoot(
     var exploredCollectionsDone by remember { mutableStateOf(false) }
     var triedMakerDone by remember { mutableStateOf(false) }
     var pendingSetupWidget by remember { mutableStateOf<Pair<com.slate.widgets.model.SlateWidgetPackage, String>?>(null) }
+    var remixTargetWidget by remember { mutableStateOf<com.slate.widgets.model.SlateWidgetPackage?>(null) }
+    var sendToAiOverridePrompt by remember { mutableStateOf<String?>(null) }
 
     val snackbarHost = remember { SnackbarHostState() }
 
@@ -269,9 +272,15 @@ private fun SlateAppRoot(
                     )
 
                     MainRoute.Profile -> ProfileScreen(
+                        displayName = prefs.displayName,
+                        userHandle = prefs.userHandle,
+                        tempUnit = prefs.tempUnit,
+                        timeFormat = prefs.timeFormat,
                         widgetCount = widgets.size,
                         collectionCount = collections.size,
+                        remixCount = widgets.count { it.manifest.name.contains("Remix", ignoreCase = true) },
                         liveCount = liveCount,
+                        onUpdateProfile = vm::updateProfile,
                         onOpenSettings = { route = MainRoute.Settings },
                         onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
                         onImportBackup = { importLauncher.launch(arrayOf("*/*")) }
@@ -304,11 +313,10 @@ private fun SlateAppRoot(
                             },
                             onToggleFavorite = { vm.toggleFavorite(w.manifest.id) },
                             onShare = { vm.showMessage("Export ${w.manifest.name}${BrandConfig.FILE_EXT} from editor") },
-                            onRemix = {
-                                val remixed = vm.remixWidget(w)
-                                route = MainRoute.VisualEditor(remixed.manifest.id)
-                            },
-                            onAddToHome = { sizeKey -> pendingSetupWidget = w to sizeKey }
+                            onRemix = { remixTargetWidget = w },
+                            onAddToHome = { sizeKey -> pendingSetupWidget = w to sizeKey },
+                            onInputChanged = { k, v -> vm.updateWidgetInput(w.manifest.id, k, v) },
+                            onActionTriggered = { act -> vm.showMessage("Action: $act") }
                         )
                     }
 
@@ -405,9 +413,31 @@ private fun SlateAppRoot(
 
         if (showSendToAiSheet) {
             SendToAiSheet(
-                userPrompt = promptText,
-                onDismiss = { showSendToAiSheet = false },
+                userPrompt = sendToAiOverridePrompt ?: promptText,
+                onDismiss = {
+                    showSendToAiSheet = false
+                    sendToAiOverridePrompt = null
+                },
                 onImportTap = { importLauncher.launch(arrayOf("*/*")) },
+                onCopied = vm::showMessage
+            )
+        }
+
+        remixTargetWidget?.let { target ->
+            RemixStudioSheet(
+                source = target,
+                snapshot = snapshot,
+                onDismiss = { remixTargetWidget = null },
+                onCreateRemix = { mutated ->
+                    val created = vm.createMutatedRemix(target, mutated)
+                    remixTargetWidget = null
+                    route = MainRoute.VisualEditor(created.manifest.id)
+                },
+                onSendToAi = { remixPrompt ->
+                    remixTargetWidget = null
+                    sendToAiOverridePrompt = remixPrompt
+                    showSendToAiSheet = true
+                },
                 onCopied = vm::showMessage
             )
         }

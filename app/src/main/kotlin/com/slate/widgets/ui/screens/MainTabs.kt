@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -55,6 +57,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WbSunny
@@ -822,37 +825,59 @@ fun CollectionDetailScreen(
 
 @Composable
 fun ProfileScreen(
+    displayName: String,
+    userHandle: String,
+    tempUnit: String,
+    timeFormat: String,
     widgetCount: Int,
     collectionCount: Int,
+    remixCount: Int,
     liveCount: Int,
+    onUpdateProfile: (String, String) -> Unit,
     onOpenSettings: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
+    var showEditProfile by remember { mutableStateOf(false) }
+    val initials = remember(displayName) {
+        displayName.trim().split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercaseChar().toString() }
+            .ifBlank { "SC" }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SlateColors.BgCanvas)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Library", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
+            Text("Account", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(SlateColors.SuccessTint)
                         .border(1.dp, SlateColors.SuccessGreen.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Local-first", color = SlateColors.SuccessGreen, fontFamily = SlateMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(SlateColors.SuccessGreen)
+                    )
+                    Text("Local · Offline", color = SlateColors.SuccessGreen, fontFamily = SlateMonoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 IconButton(
                     onClick = onOpenSettings,
@@ -867,33 +892,76 @@ fun ProfileScreen(
             }
         }
 
-        // Offline local-first summary card
-        Row(
+        // Local Account Profile Card
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            SlateLogoMark(44.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Your Slate Workspace", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "All drafts, version history, and API keys stay encrypted on this phone. No account required.",
-                    color = SlateColors.TextSecondary,
-                    style = MaterialTheme.typography.bodySmall
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF1F1A31), SlateColors.SurfaceCard)
+                    )
                 )
+                .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.28f), RoundedCornerShape(24.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.sweepGradient(
+                                listOf(SlateColors.AccentLavender, SlateColors.AccentLime, SlateColors.AccentSky, SlateColors.AccentLavender)
+                            )
+                        )
+                        .padding(2.5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(Color(0xFF161322)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            initials,
+                            color = SlateColors.TextPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 22.sp
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(displayName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    Text(userHandle, color = SlateColors.AccentLavender, fontFamily = SlateMonoFont, fontSize = 12.sp, maxLines = 1)
+                    Text("On-device profile · No login required", color = SlateColors.TextMuted, fontSize = 11.sp)
+                }
+                OutlinedButton(
+                    onClick = { showEditProfile = true },
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Edit", fontSize = 12.sp)
+                }
             }
         }
 
-        // Stats row
+        // 4-Stat Grid (2x2 clean layout)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LocalStatTile("Drafts", "$widgetCount", SlateColors.AccentLavender, Modifier.weight(1f))
+            LocalStatTile("Widgets", "$widgetCount", SlateColors.AccentLavender, Modifier.weight(1f))
+            LocalStatTile("Remixes", "$remixCount", SlateColors.AccentLime, Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             LocalStatTile("Collections", "$collectionCount", SlateColors.AccentSky, Modifier.weight(1f))
-            LocalStatTile("Live", "$liveCount", SlateColors.AccentLime, Modifier.weight(1f))
+            LocalStatTile("Live pinned", "$liveCount", SlateColors.SuccessGreen, Modifier.weight(1f))
         }
 
         // Backup & restore card
@@ -908,14 +976,14 @@ fun ProfileScreen(
         ) {
             Text("Local Backup", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
             Text(
-                "Export every draft and collection as a single .slate-backup.zip file (API secrets are never included).",
+                "Export every widget and collection as a single .slate-backup.zip file (API secrets stay safely on this phone).",
                 color = SlateColors.TextSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = onExportBackup,
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).height(46.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SlateColors.AccentLavender,
@@ -928,7 +996,7 @@ fun ProfileScreen(
                 }
                 OutlinedButton(
                     onClick = onImportBackup,
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).height(46.dp),
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(16.dp))
@@ -938,12 +1006,109 @@ fun ProfileScreen(
             }
         }
 
-        // Privacy & offline guarantees
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BenefitRow(Icons.Rounded.Layers, "Unlimited local drafts and live widgets")
-            BenefitRow(Icons.Rounded.AutoAwesome, "Bring your own AI or use free external prompts")
-            BenefitRow(Icons.Rounded.Settings, "Manage Keystore API keys & theme in Settings")
+        // Account & Settings rows
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+        ) {
+            AccountActionRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "AI Providers & Keys",
+                subtitle = "Bring your own key or use free prompt links",
+                onClick = onOpenSettings
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.6f)))
+            AccountActionRow(
+                icon = Icons.Rounded.Tune,
+                title = "Units & Preferences",
+                subtitle = "$tempUnit · $timeFormat · Dark OLED theme",
+                onClick = onOpenSettings
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.6f)))
+            AccountActionRow(
+                icon = Icons.Rounded.Lock,
+                title = "Private by default",
+                subtitle = "Zero accounts, zero paywall, encrypted vault",
+                onClick = onOpenSettings
+            )
         }
+        Spacer(Modifier.height(12.dp))
+    }
+
+    if (showEditProfile) {
+        var nameInput by remember { mutableStateOf(displayName) }
+        var handleInput by remember { mutableStateOf(userHandle.removePrefix("@")) }
+        AlertDialog(
+            onDismissRequest = { showEditProfile = false },
+            containerColor = SlateColors.SurfaceSheet,
+            title = { Text("Edit local profile", color = SlateColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("Display name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = handleInput,
+                        onValueChange = { handleInput = it.replace(" ", "").lowercase() },
+                        label = { Text("Handle") },
+                        prefix = { Text("@", color = SlateColors.TextMuted) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUpdateProfile(nameInput, handleInput)
+                        showEditProfile = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfile = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AccountActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(SlateColors.AccentLavenderSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(19.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+            Text(subtitle, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = SlateColors.TextMuted, modifier = Modifier.size(18.dp))
     }
 }
 

@@ -132,10 +132,14 @@ fun WidgetDetailScreen(
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onRemix: () -> Unit,
-    onAddToHome: (String) -> Unit
+    onAddToHome: (String) -> Unit,
+    onInputChanged: (String, String) -> Unit = { _, _ -> },
+    onActionTriggered: (String) -> Unit = {}
 ) {
     var selectedSizeLabel by remember { mutableStateOf("M") }
     var following by remember { mutableStateOf(false) }
+    var liveInputs by remember(widget.manifest.id, widget.inputValues) { mutableStateOf(widget.inputValues) }
+    val liveWidget = remember(widget, liveInputs) { widget.copy(inputValues = liveInputs) }
     val sizeKey = when (selectedSizeLabel) {
         "S" -> "2x2"
         "L" -> "4x4"
@@ -214,8 +218,14 @@ fun WidgetDetailScreen(
                     else -> 280.dp
                 }
                 SlateLiveWebViewPreview(
-                    widget = widget,
+                    widget = liveWidget,
                     snapshot = snapshot,
+                    interactive = true,
+                    onActionTriggered = onActionTriggered,
+                    onInputChanged = { k, v ->
+                        liveInputs = liveInputs.toMutableMap().apply { put(k, v) }
+                        onInputChanged(k, v)
+                    },
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(width = previewWidth, height = previewHeight)

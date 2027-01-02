@@ -144,7 +144,9 @@ data class UserPreferences(
     val hideCodeReference: Boolean = false,
     val aiProvider: String = "gemini",
     val aiModel: String = "gemini-2.0-flash",
-    val aiBaseUrl: String = ""
+    val aiBaseUrl: String = "",
+    val displayName: String = "Slate Creator",
+    val userHandle: String = "@creator"
 )
 
 data class DiffLine(

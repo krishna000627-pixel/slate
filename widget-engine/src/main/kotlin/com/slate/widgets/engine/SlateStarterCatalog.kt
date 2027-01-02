@@ -353,14 +353,19 @@ object SlateStarterCatalog {
                 (function() {
                   var c = parseInt(window.slate.getInput("count", "5"), 10) || 0;
                   var g = Math.max(1, parseInt(window.slate.getInput("goal", "8"), 10) || 8);
+                  var numEl = document.querySelector(".num");
                   var fill = document.getElementById("fill");
-                  if (fill) fill.style.width = Math.min(100, Math.round((c / g) * 100)) + "%";
+                  function render() {
+                    if (numEl) numEl.innerHTML = c + "<span>/" + g + "</span>";
+                    if (fill) fill.style.width = Math.min(100, Math.round((c / g) * 100)) + "%";
+                  }
+                  render();
                   var p = document.getElementById("btnPlus");
                   var m = document.getElementById("btnMinus");
                   var r = document.getElementById("btnReset");
-                  if (p) p.onclick = function() { window.slate.setInput("count", c + 1); };
-                  if (m) m.onclick = function() { window.slate.setInput("count", Math.max(0, c - 1)); };
-                  if (r) r.onclick = function() { window.slate.setInput("count", 0); };
+                  if (p) p.onclick = function(e) { if (e) e.stopPropagation(); c = c + 1; render(); window.slate.setInput("count", c); };
+                  if (m) m.onclick = function(e) { if (e) e.stopPropagation(); c = Math.max(0, c - 1); render(); window.slate.setInput("count", c); };
+                  if (r) r.onclick = function(e) { if (e) e.stopPropagation(); c = 0; render(); window.slate.setInput("count", 0); };
                 })();
             """.trimIndent(),
             primaryInputKey = "habit_label",
@@ -423,32 +428,487 @@ object SlateStarterCatalog {
             js = """
                 (function() {
                   var raw = window.slate.getInput("items", "Review UI sketches\nShip v1 release\nEvening walk");
-                  var items = raw.split("\n").filter(function(s) { return s.trim().length > 0; }).slice(0, 6);
-                  var mask = window.slate.getInput("done_mask", "1,0,0").split(",");
+                  var items = raw.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; }).slice(0, 6);
+                  var maskRaw = window.slate.getInput("done_mask", "1,0,0");
+                  var mask = maskRaw ? maskRaw.split(",") : [];
+                  while (mask.length < items.length) mask.push("0");
                   var host = document.getElementById("list");
-                  var left = 0;
-                  if (!host) return;
-                  host.innerHTML = "";
-                  items.forEach(function(label, idx) {
-                    var done = mask[idx] === "1";
-                    if (!done) left++;
-                    var row = document.createElement("div");
-                    row.className = "item" + (done ? " done" : "");
-                    row.innerHTML = "<span class='dot'>" + (done ? "✓" : "") + "</span><span>" + label + "</span>";
-                    row.onclick = function() {
-                      mask[idx] = done ? "0" : "1";
-                      window.slate.setInput("done_mask", mask.join(","));
-                    };
-                    host.appendChild(row);
-                  });
                   var b = document.getElementById("leftCount");
-                  if (b) b.textContent = left + " left";
+                  if (!host) return;
+                  function render() {
+                    var left = 0;
+                    host.innerHTML = "";
+                    items.forEach(function(label, idx) {
+                      var done = mask[idx] === "1";
+                      if (!done) left++;
+                      var row = document.createElement("button");
+                      row.type = "button";
+                      row.className = "item" + (done ? " done" : "");
+                      row.style.cssText = "width:100%;text-align:left;color:inherit;cursor:pointer;font-family:inherit;";
+                      var dot = document.createElement("span");
+                      dot.className = "dot";
+                      dot.textContent = done ? "✓" : "";
+                      var txt = document.createElement("span");
+                      txt.textContent = label;
+                      row.appendChild(dot);
+                      row.appendChild(txt);
+                      row.onclick = function(e) {
+                        if (e) e.stopPropagation();
+                        mask[idx] = mask[idx] === "1" ? "0" : "1";
+                        render();
+                        window.slate.setInput("done_mask", mask.join(","));
+                      };
+                      host.appendChild(row);
+                    });
+                    if (b) b.textContent = left + " left";
+                  }
+                  render();
                 })();
             """.trimIndent(),
             primaryInputKey = "item_1",
             verifiedCreator = true,
             followersLabel = "11.5k"
-        )        ,
+        ),
+
+        // 7. Nothing Dot Status (Monochrome + Red Accent)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-nothing-dot",
+                name = "Nothing Dot Status",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "local-state"),
+                category = "Clock",
+                description = "Monochrome dot-matrix clock with red accent & live mode toggle.",
+                widgetInfo = "Inspired by crisp industrial dot-matrix hardware. Tap the bottom pill to cycle Focus/Torch/Silent status saved locally.",
+                isMotion = false,
+                badges = listOf("Nothing Style", "Interactive"),
+                accentHex = "#FF3B30"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("label", "Header Tag", InputType.text, "NODE-01", description = "Short label shown top left."),
+                    SlateInputDefinition("mode", "Quick Mode", InputType.select, "RING", options = listOf("RING", "FOCUS", "SILENT"), description = "Tap pill on widget to cycle.")
+                )
+            ),
+            inputValues = mapOf("label" to "NODE-01", "mode" to "RING"),
+            html = """
+                <main class="nd">
+                  <div class="nd-top">
+                    <span class="nd-tag"><i class="dot"></i>{{label}}</span>
+                    <span class="nd-date">{{day-short}}</span>
+                  </div>
+                  <div class="nd-time">{{time}}</div>
+                  <div class="nd-bot">
+                    <div class="nd-bat">
+                      <span class="nd-lbl">PWR</span>
+                      <div class="nd-track"><div class="nd-fill"></div></div>
+                      <span class="nd-pct">{{battery-pct}}</span>
+                    </div>
+                    <button id="ndMode" type="button" class="nd-pill">{{mode}}</button>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.nd {
+                  container-type: size; height: 100%; width: 100%;
+                  background: radial-gradient(rgba(255,255,255,0.085) 1px, transparent 1px) 0 0 / 8px 8px, #09090B;
+                  border: 1px solid rgba(255,255,255,0.2); border-radius: 16cqmin;
+                  padding: 8cqmin; color: #FFFFFF; font-family: ui-monospace, monospace;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .nd-top { display: flex; justify-content: space-between; align-items: center; font-size: clamp(8px, 6cqmin, 11px); letter-spacing: 0.14em; color: #A1A1AA; }
+                .nd-tag { display: inline-flex; align-items: center; gap: 6px; color: #FFFFFF; font-weight: 700; }
+                .dot { width: 7px; height: 7px; border-radius: 50%; background: #FF3B30; display: inline-block; box-shadow: 0 0 8px #FF3B30; }
+                .nd-time { font-size: clamp(24px, 32cqmin, 48px); font-weight: 800; letter-spacing: 0.06em; line-height: 1; text-shadow: 0 0 18px rgba(255,255,255,0.14); }
+                .nd-bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+                .nd-bat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: clamp(8px, 5.5cqmin, 11px); }
+                .nd-lbl { color: #71717A; }
+                .nd-track { flex: 1; height: 6px; border-radius: 99px; background: #27272A; overflow: hidden; }
+                .nd-fill { height: 100%; width: calc(clamp(0.05, var(--battery, 0.72), 1) * 100%); background: #FFFFFF; border-radius: 99px; }
+                .nd-pct { color: #FFFFFF; font-weight: 700; }
+                .nd-pill {
+                  border: 1px solid #FF3B30; background: #FF3B30; color: #FFFFFF;
+                  border-radius: 99px; padding: 4px 10px; font-size: clamp(8px, 5.5cqmin, 10px);
+                  font-weight: 800; letter-spacing: 0.1em; font-family: inherit; cursor: pointer;
+                }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var modes = ["RING", "FOCUS", "SILENT"];
+                  var cur = window.slate.getInput("mode", "RING");
+                  var btn = document.getElementById("ndMode");
+                  function paint() {
+                    if (!btn) return;
+                    btn.textContent = cur;
+                    if (cur === "RING") {
+                      btn.style.background = "#FF3B30"; btn.style.color = "#FFFFFF"; btn.style.borderColor = "#FF3B30";
+                    } else if (cur === "FOCUS") {
+                      btn.style.background = "#FFFFFF"; btn.style.color = "#09090B"; btn.style.borderColor = "#FFFFFF";
+                    } else {
+                      btn.style.background = "transparent"; btn.style.color = "#A1A1AA"; btn.style.borderColor = "#3F3F46";
+                    }
+                  }
+                  paint();
+                  if (btn) btn.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    var i = (modes.indexOf(cur) + 1) % modes.length;
+                    cur = modes[i];
+                    paint();
+                    window.slate.setInput("mode", cur);
+                  };
+                })();
+            """.trimIndent(),
+            primaryInputKey = "mode",
+            verifiedCreator = true,
+            followersLabel = "29.4k"
+        ),
+
+        // 8. Material You Vitals (Expressive M3 Pastel Bento)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-material-vitals",
+                name = "Material You Vitals",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("health", "time", "battery"),
+                category = "Health",
+                description = "Expressive Material 3 pastel bento tiles for HR, kcal, steps & sleep.",
+                widgetInfo = "Playful rounded M3 expressive bento layout adapting softly to dark OLED screens with clear hierarchy across key daily vitals.",
+                isMotion = false,
+                badges = listOf("Material You", "Health"),
+                accentHex = "#A78BFA"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("sleep_label", "Sleep Summary", InputType.text, "7h 42m", description = "Shown in the Sleep pill."),
+                    SlateInputDefinition("kcal_label", "Calories", InputType.text, "518 kcal", description = "Daily active burn.")
+                )
+            ),
+            inputValues = mapOf("sleep_label" to "7h 42m", "kcal_label" to "518 kcal"),
+            html = """
+                <main class="mv">
+                  <div class="mv-tile lavender">
+                    <small>STEPS</small>
+                    <b>{{steps}}</b>
+                    <div class="mv-pill">GOAL 10K</div>
+                  </div>
+                  <div class="mv-col">
+                    <div class="mv-mini lime">
+                      <small>HEART</small>
+                      <b>{{heart-rate}}</b>
+                    </div>
+                    <div class="mv-mini row">
+                      <div class="mv-chip sky"><small>SLEEP</small><b>{{sleep_label}}</b></div>
+                      <div class="mv-chip rose"><small>BURN</small><b>{{kcal_label}}</b></div>
+                    </div>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.mv {
+                  container-type: size; height: 100%; width: 100%;
+                  background: #14121C; border-radius: 20px; padding: 6px;
+                  border: 1px solid rgba(255,255,255,0.08);
+                  display: flex; gap: 6px; color: #161320; font-family: -apple-system, Roboto, sans-serif;
+                }
+                .mv-tile {
+                  width: 42%; min-width: 0; border-radius: 16px; padding: 10px;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .lavender { background: linear-gradient(155deg, #D8CBFF, #A78BFA); }
+                .lime { background: linear-gradient(135deg, #E2FF7A, #CCFF3F); }
+                .sky { background: #BAE6FD; }
+                .rose { background: #FECDD3; }
+                .mv-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+                .mv-mini { flex: 1; min-width: 0; border-radius: 14px; padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; }
+                .mv-mini.row { padding: 0; background: transparent; flex-direction: row; gap: 6px; }
+                .mv-chip { flex: 1; min-width: 0; border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+                small { display: block; font-size: clamp(7px, 5cqmin, 9px); font-weight: 800; letter-spacing: 0.08em; opacity: 0.65; }
+                b { display: block; font-size: clamp(11px, 11cqmin, 20px); font-weight: 900; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .mv-tile b { font-size: clamp(16px, 18cqmin, 28px); }
+                .mv-pill { align-self: flex-start; font-size: 8px; font-weight: 800; background: rgba(22,19,32,0.14); padding: 3px 7px; border-radius: 99px; }
+                .mv-chip b { font-size: clamp(9px, 8cqmin, 12px); }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "24.2k"
+        ),
+
+        // 9. Flow Finance Tracker (Interactive Expense Logger)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-finance-tracker",
+                name = "Flow Finance Tracker",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("local-state"),
+                category = "Utilities",
+                description = "Track daily spend live with one-tap +10, +50, −10 and reset buttons.",
+                widgetInfo = "Fast offline expense logger persisted locally via window.slate.setInput(). Set your daily budget and currency symbol in Setup.",
+                isMotion = false,
+                badges = listOf("Interactive", "Finance"),
+                accentHex = "#4ADE80"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("currency", "Currency", InputType.select, "$", options = listOf("$", "₹", "€", "£"), description = "Symbol shown beside amounts."),
+                    SlateInputDefinition("budget", "Daily Budget", InputType.number, "200", description = "Target spend cap for today."),
+                    SlateInputDefinition("spent", "Spent Today", InputType.number, "42", description = "Tap buttons on widget to log spend.")
+                )
+            ),
+            inputValues = mapOf("currency" to "$", "budget" to "200", "spent" to "42"),
+            html = """
+                <main class="fn">
+                  <div class="fn-top">
+                    <div>
+                      <small class="fn-lbl">SPENT TODAY</small>
+                      <div id="fnSpent" class="fn-big">{{currency}}{{spent}}</div>
+                    </div>
+                    <div class="fn-right">
+                      <small id="fnRem" class="fn-rem">Left {{currency}}158</small>
+                      <svg viewBox="0 0 80 22" class="fn-spark">
+                        <polyline points="2,18 18,13 32,15 48,7 64,10 78,4" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="fn-bar"><div id="fnFill" class="fn-fill"></div></div>
+                  <div class="fn-actions">
+                    <button id="fnSub" type="button" class="fn-btn">−10</button>
+                    <button id="fnAdd10" type="button" class="fn-btn acc">+10</button>
+                    <button id="fnAdd50" type="button" class="fn-btn acc">+50</button>
+                    <button id="fnRst" type="button" class="fn-btn rst">↺</button>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.fn {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(145deg, #101D18 0%, #0E1116 100%);
+                  border: 1px solid rgba(74,222,128,0.28); border-radius: 18px;
+                  padding: 12px; color: #F5F4F8; display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .fn-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+                .fn-lbl { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: #4ADE80; }
+                .fn-big { font-size: clamp(20px, 22cqmin, 32px); font-weight: 900; font-family: ui-monospace, monospace; line-height: 1.05; margin-top: 2px; }
+                .fn-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+                .fn-rem { font-size: 10px; color: #A4A1B5; font-family: ui-monospace, monospace; }
+                .fn-spark { width: 72px; height: 22px; }
+                .fn-bar { height: 6px; border-radius: 99px; background: #1E2E27; overflow: hidden; }
+                .fn-fill { height: 100%; width: 21%; background: linear-gradient(90deg, #4ADE80, #CCFF3F); border-radius: 99px; transition: width 0.2s; }
+                .fn-actions { display: flex; gap: 6px; }
+                .fn-btn {
+                  flex: 1; border: 1px solid rgba(255,255,255,0.1); background: #1B2420; color: #F5F4F8;
+                  border-radius: 99px; padding: 6px 0; font-size: 12px; font-weight: 800; font-family: ui-monospace, monospace; cursor: pointer;
+                }
+                .fn-btn.acc { background: #4ADE80; color: #052E16; border-color: #4ADE80; }
+                .fn-btn.rst { flex: 0.55; color: #A4A1B5; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var cur = window.slate.getInput("currency", "$");
+                  var budget = Math.max(1, parseInt(window.slate.getInput("budget", "200"), 10) || 200);
+                  var spent = Math.max(0, parseInt(window.slate.getInput("spent", "42"), 10) || 0);
+                  var spentEl = document.getElementById("fnSpent");
+                  var remEl = document.getElementById("fnRem");
+                  var fillEl = document.getElementById("fnFill");
+                  function render() {
+                    if (spentEl) spentEl.textContent = cur + spent;
+                    var left = budget - spent;
+                    if (remEl) {
+                      remEl.textContent = left >= 0 ? ("Left " + cur + left) : ("Over " + cur + Math.abs(left));
+                      remEl.style.color = left >= 0 ? "#A4A1B5" : "#F87171";
+                    }
+                    if (fillEl) {
+                      fillEl.style.width = Math.min(100, Math.round((spent / budget) * 100)) + "%";
+                      fillEl.style.background = left >= 0 ? "linear-gradient(90deg, #4ADE80, #CCFF3F)" : "#F87171";
+                    }
+                  }
+                  render();
+                  function bump(delta) {
+                    return function(e) {
+                      if (e) e.stopPropagation();
+                      spent = delta === null ? 0 : Math.max(0, spent + delta);
+                      render();
+                      window.slate.setInput("spent", spent);
+                    };
+                  }
+                  var s = document.getElementById("fnSub");
+                  var a1 = document.getElementById("fnAdd10");
+                  var a5 = document.getElementById("fnAdd50");
+                  var r = document.getElementById("fnRst");
+                  if (s) s.onclick = bump(-10);
+                  if (a1) a1.onclick = bump(10);
+                  if (a5) a5.onclick = bump(50);
+                  if (r) r.onclick = bump(null);
+                })();
+            """.trimIndent(),
+            primaryInputKey = "budget",
+            verifiedCreator = true,
+            followersLabel = "16.8k"
+        ),
+
+        // 10. Cyber CRT Terminal (Retro Phosphor Status)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-retro-crt",
+                name = "Cyber CRT Terminal",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "device", "local-state"),
+                category = "Battery",
+                description = "Phosphor-lime scanline CRT console with RAM/BAT meters & SYNC ping.",
+                widgetInfo = "Classic green-phosphor monospace terminal displaying live clock, battery, and RAM usage. Tap SYNC to trigger a pulse ping.",
+                isMotion = false,
+                badges = listOf("Retro", "CRT"),
+                accentHex = "#CCFF3F"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("prompt_tag", "Host Tag", InputType.text, "slate@android", description = "Shown in the top terminal line.")
+                )
+            ),
+            inputValues = mapOf("prompt_tag" to "slate@android", "pings" to "1"),
+            html = """
+                <main class="crt">
+                  <div class="crt-head"><span>&gt; {{prompt_tag}}</span><span id="crtState">ONLINE</span></div>
+                  <div class="crt-clock">{{time}}</div>
+                  <div class="crt-rows">
+                    <div class="crt-r"><span>BAT</span><div class="crt-m"><div class="b"></div></div><b>{{battery-pct}}</b></div>
+                    <div class="crt-r"><span>RAM</span><div class="crt-m"><div class="r"></div></div><b>{{ram-used}}</b></div>
+                  </div>
+                  <div class="crt-foot">
+                    <span>{{day-short}} · {{temp}}</span>
+                    <button id="crtSync" type="button">SYNC</button>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.crt {
+                  container-type: size; height: 100%; width: 100%;
+                  background: repeating-linear-gradient(to bottom, rgba(204,255,63,0.04) 0 1px, transparent 1px 3px), #050805;
+                  border: 1.5px solid #2D4A1E; border-radius: 14px; padding: 10px 12px;
+                  color: #CCFF3F; font-family: ui-monospace, monospace;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .crt-head { display: flex; justify-content: space-between; font-size: 9px; opacity: 0.8; letter-spacing: 0.08em; }
+                .crt-clock { font-size: clamp(22px, 26cqmin, 38px); font-weight: 800; line-height: 1; text-shadow: 0 0 12px rgba(204,255,63,0.4); }
+                .crt-rows { display: flex; flex-direction: column; gap: 4px; font-size: 9px; }
+                .crt-r { display: flex; align-items: center; gap: 6px; }
+                .crt-m { flex: 1; height: 5px; background: #14220E; border-radius: 2px; overflow: hidden; }
+                .crt-m .b { height: 100%; width: calc(clamp(0.05, var(--battery, 0.72), 1) * 100%); background: #CCFF3F; }
+                .crt-m .r { height: 100%; width: 58%; background: #4ADE80; }
+                .crt-foot { display: flex; justify-content: space-between; align-items: center; font-size: 9px; color: #86EFAC; }
+                #crtSync {
+                  border: 1px solid #CCFF3F; background: transparent; color: #CCFF3F;
+                  border-radius: 6px; padding: 3px 9px; font-family: inherit; font-size: 9px; font-weight: 800; cursor: pointer;
+                }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var n = parseInt(window.slate.getInput("pings", "1"), 10) || 1;
+                  var btn = document.getElementById("crtSync");
+                  var st = document.getElementById("crtState");
+                  if (btn) btn.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    n = n + 1;
+                    if (st) st.textContent = "SYNC #" + n;
+                    window.slate.setInput("pings", n);
+                  };
+                })();
+            """.trimIndent(),
+            primaryInputKey = "prompt_tag",
+            verifiedCreator = true,
+            followersLabel = "14.1k"
+        ),
+
+        // 11. Minimal Desk Note (Editable Quote/Note Card)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-quick-note",
+                name = "Minimal Desk Note",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("time", "local-state"),
+                category = "Utilities",
+                description = "Calm pinned note or daily mantra with instant Dark/Paper toggle.",
+                widgetInfo = "Edit the note and attribution anytime in Setup. Tap the Theme pill to flip between OLED Dark and warm Paper card styling.",
+                isMotion = false,
+                badges = listOf("Minimal", "Interactive"),
+                accentHex = "#FB923C"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("note", "Note Text", InputType.text, "Ship small, ship often, stay curious.", description = "Displayed prominently on the card."),
+                    SlateInputDefinition("author", "Attribution", InputType.text, "Daily note", description = "Shown bottom left."),
+                    SlateInputDefinition("paper", "Style", InputType.select, "dark", options = listOf("dark", "paper"), description = "Tap pill on widget to toggle.")
+                )
+            ),
+            inputValues = mapOf("note" to "Ship small, ship often, stay curious.", "author" to "Daily note", "paper" to "dark"),
+            html = """
+                <main id="qnCard" class="qn">
+                  <div class="qn-top">
+                    <span class="qn-mark">“</span>
+                    <button id="qnToggle" type="button" class="qn-pill">PAPER</button>
+                  </div>
+                  <div class="qn-text">{{note}}</div>
+                  <div class="qn-foot"><span>{{author}}</span><span>{{date}}</span></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.qn {
+                  container-type: size; height: 100%; width: 100%;
+                  background: #1A1622; color: #F5F4F8; border: 1px solid rgba(251,146,60,0.3);
+                  border-radius: 18px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+                }
+                main.qn.paper {
+                  background: #FBF7F0; color: #1F1B16; border-color: rgba(31,27,22,0.12);
+                }
+                .qn-top { display: flex; justify-content: space-between; align-items: center; }
+                .qn-mark { font-size: 28px; line-height: 0.7; color: #FB923C; font-weight: 900; }
+                .qn-pill {
+                  border: 1px solid rgba(251,146,60,0.45); background: rgba(251,146,60,0.14); color: #FB923C;
+                  border-radius: 99px; padding: 3px 9px; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; cursor: pointer;
+                }
+                .qn-text { font-size: clamp(13px, 11cqmin, 19px); font-weight: 700; line-height: 1.3; }
+                .qn-foot { display: flex; justify-content: space-between; font-size: 10px; opacity: 0.65; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var mode = window.slate.getInput("paper", "dark");
+                  var card = document.getElementById("qnCard");
+                  var btn = document.getElementById("qnToggle");
+                  function paint() {
+                    if (card) card.className = "qn" + (mode === "paper" ? " paper" : "");
+                    if (btn) btn.textContent = mode === "paper" ? "DARK" : "PAPER";
+                  }
+                  paint();
+                  if (btn) btn.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    mode = mode === "paper" ? "dark" : "paper";
+                    paint();
+                    window.slate.setInput("paper", mode);
+                  };
+                })();
+            """.trimIndent(),
+            primaryInputKey = "note",
+            verifiedCreator = true,
+            followersLabel = "9.3k"
+        ),
         SlateWidgetPackage(
             manifest = SlateManifest(
                 id = "starter-retro-weather",
@@ -1558,8 +2018,8 @@ object SlateStarterCatalog {
             backdropMidHex = "#1D1E31",
             backdropEndHex = "#3A2853",
             tags = listOf("Interactive", "Tap Actions"),
-            featuredHeroIds = listOf("starter-now-playing", "starter-daily-checklist", "starter-habit-counter"),
-            widgetIds = listOf("starter-now-playing", "starter-daily-checklist", "starter-habit-counter")
+            featuredHeroIds = listOf("starter-finance-tracker", "starter-habit-counter", "starter-daily-checklist"),
+            widgetIds = listOf("starter-finance-tracker", "starter-now-playing", "starter-daily-checklist", "starter-habit-counter", "starter-quick-note")
         ),
         SlateCollection(
             id = "col-focus-timers",
@@ -1572,23 +2032,23 @@ object SlateStarterCatalog {
             backdropMidHex = "#162028",
             backdropEndHex = "#2D2545",
             tags = listOf("Health", "Focus"),
-            featuredHeroIds = listOf("starter-habit-counter", "starter-weather-aqi", "starter-daily-checklist"),
-            widgetIds = listOf("starter-habit-counter", "starter-weather-aqi", "starter-daily-checklist")
+            featuredHeroIds = listOf("starter-material-vitals", "starter-habit-counter", "starter-weather-aqi"),
+            widgetIds = listOf("starter-material-vitals", "starter-habit-counter", "starter-weather-aqi", "starter-daily-checklist")
         )
 ,
         SlateCollection(
             id = "col-retro-telemetry",
             title = "Retro & Telemetry",
-            description = "CRT phosphor weather stations, world clocks, and live device vitals.",
+            description = "Nothing dot-matrix clocks, CRT phosphor terminals, and live device vitals.",
             creatorName = "Built-in",
             creatorHandle = "",
             accentHex = "#CCFF3F",
             backdropStartHex = "#1B2618",
             backdropMidHex = "#12131B",
             backdropEndHex = "#241E35",
-            tags = listOf("Retro", "CRT", "Telemetry"),
-            featuredHeroIds = listOf("starter-retro-weather", "starter-pomodoro", "starter-device-pulse"),
-            widgetIds = listOf("starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
+            tags = listOf("Retro", "CRT", "Nothing"),
+            featuredHeroIds = listOf("starter-nothing-dot", "starter-retro-crt", "starter-retro-weather"),
+            widgetIds = listOf("starter-nothing-dot", "starter-retro-crt", "starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
         )
     )
 

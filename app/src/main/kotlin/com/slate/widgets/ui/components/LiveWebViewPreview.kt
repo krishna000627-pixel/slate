@@ -74,8 +74,10 @@ fun SlateLiveWebViewPreview(
         widget.html,
         widget.css,
         widget.js,
-        widget.inputValues,
-        snapshot,
+        widget.inputValues.entries.sortedBy { it.key }.joinToString("|") { "${it.key}=${it.value}" },
+        snapshot.displayValues["time"],
+        snapshot.displayValues["battery-pct"],
+        snapshot.displayValues["temp"],
         darkMode
     ) {
         SlateHtmlRenderer.assembleDocument(widget, snapshot, darkMode)
@@ -87,11 +89,12 @@ fun SlateLiveWebViewPreview(
     val currentError by rememberUpdatedState(onJsError)
 
     var isLoading by remember { mutableStateOf(true) }
+    var hasLoadedOnce by remember(widget.manifest.id) { mutableStateOf(false) }
     var lastError by remember(htmlDoc) { mutableStateOf<String?>(null) }
 
     val webAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (isLoading) 0.15f else 1f,
-        animationSpec = tween(durationMillis = 220),
+        targetValue = if (isLoading && !hasLoadedOnce) 0.15f else 1f,
+        animationSpec = tween(durationMillis = 200),
         label = "webview_fade"
     )
 
@@ -134,6 +137,7 @@ fun SlateLiveWebViewPreview(
                         override fun onPageFinished(view: WebView?, url: String?) {
                             view?.post {
                                 isLoading = false
+                                hasLoadedOnce = true
                                 view.requestLayout()
                                 view.invalidate()
                             }
@@ -184,7 +188,7 @@ fun SlateLiveWebViewPreview(
                 webView.isClickable = interactive
                 webView.setOnTouchListener(if (!interactive) { _, _ -> false } else null)
                 if (webView.tag != htmlDoc) {
-                    isLoading = true
+                    if (!hasLoadedOnce) isLoading = true
                     webView.tag = htmlDoc
                     webView.loadDataWithBaseURL("https://slate.local/", htmlDoc, "text/html", "UTF-8", null)
                 }
@@ -199,7 +203,7 @@ fun SlateLiveWebViewPreview(
         )
 
         AnimatedVisibility(
-            visible = isLoading,
+            visible = isLoading && !hasLoadedOnce,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(180)),
             modifier = Modifier.align(Alignment.Center)

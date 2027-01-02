@@ -104,16 +104,33 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            val existingIds = db.draftDao().getAll().map { it.id }.toSet()
+            val existingById = db.draftDao().getAll().associateBy { it.id }
             val flagshipRefreshIds = setOf(
                 "starter-clock-progress",
                 "starter-now-playing",
                 "starter-habit-counter",
-                "starter-daily-checklist"
+                "starter-daily-checklist",
+                "starter-nothing-dot",
+                "starter-material-vitals",
+                "starter-finance-tracker",
+                "starter-retro-crt",
+                "starter-quick-note"
             )
             SlateStarterCatalog.starters.forEach { starter ->
-                if (starter.manifest.id !in existingIds || starter.manifest.id in flagshipRefreshIds) {
+                val existing = existingById[starter.manifest.id]
+                if (existing == null) {
                     saveDraft(starter, recordVersion = false)
+                } else if (starter.manifest.id in flagshipRefreshIds) {
+                    val savedPkg = existing.toPackage()
+                    val mergedInputs = starter.inputValues.toMutableMap().apply {
+                        putAll(savedPkg.inputValues)
+                    }
+                    val merged = starter.copy(
+                        inputValues = mergedInputs,
+                        isFavorite = savedPkg.isFavorite,
+                        isPinned = savedPkg.isPinned
+                    )
+                    saveDraft(merged, recordVersion = false)
                 }
             }
             val existingColIds = db.collectionDao().getAll().map { it.id }.toSet()
@@ -268,14 +285,32 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             manifest = source.manifest.copy(
                 id = UUID.randomUUID().toString(),
                 name = "${source.manifest.name} Remix",
-                author = "You",
-                authorHandle = ""
+                author = preferences.value.displayName.ifBlank { "You" },
+                authorHandle = preferences.value.userHandle
             ),
             isFavorite = false,
             isPinned = false
         )
         saveDraft(copy, recordVersion = true, versionLabel = "Remixed from ${source.manifest.name}")
         showMessage("Created remix draft")
+        return copy
+    }
+
+    fun createMutatedRemix(
+        source: SlateWidgetPackage,
+        mutated: SlateWidgetPackage
+    ): SlateWidgetPackage {
+        val copy = mutated.copy(
+            manifest = mutated.manifest.copy(
+                id = UUID.randomUUID().toString(),
+                author = preferences.value.displayName.ifBlank { "You" },
+                authorHandle = preferences.value.userHandle
+            ),
+            isFavorite = false,
+            isPinned = false
+        )
+        saveDraft(copy, recordVersion = true, versionLabel = "Remixed from ${source.manifest.name}")
+        showMessage("Saved ${copy.manifest.name}")
         return copy
     }
 
@@ -442,6 +477,13 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
 
     fun setDarkMode(dark: Boolean) {
         viewModelScope.launch { prefsStore.setDarkMode(dark) }
+    }
+
+    fun updateProfile(name: String, handle: String) {
+        viewModelScope.launch {
+            prefsStore.updateProfile(name, handle)
+            showMessage("Profile saved locally")
+        }
     }
 
     fun setHideCodeReference(hide: Boolean) {

@@ -105,10 +105,15 @@ object SlateTokenEngine {
                   return Object.prototype.hasOwnProperty.call(_inputs, key) ? _inputs[key] : (fallback ?? "");
                 },
                 setInput: function(key, value) {
-                  _inputs[key] = String(value);
+                  var sKey = String(key);
+                  var sVal = String(value);
+                  _inputs[sKey] = sVal;
                   if (window.SlateNativeBridge && window.SlateNativeBridge.setInput) {
-                    window.SlateNativeBridge.setInput(String(key), String(value));
+                    window.SlateNativeBridge.setInput(sKey, sVal);
                   }
+                  try {
+                    window.dispatchEvent(new CustomEvent('slate-input', { detail: { key: sKey, value: sVal } }));
+                  } catch (_e) {}
                 },
                 action: function(name) {
                   if (window.SlateNativeBridge && window.SlateNativeBridge.triggerAction) {

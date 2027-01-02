@@ -90,6 +90,11 @@ fun SlateWidgetPreview(
         "starter-now-playing" -> WavyMediaPreview(snapshot, accent, compact, modifier)
         "starter-habit-counter" -> HabitCounterPreview(widget, compact, modifier)
         "starter-daily-checklist" -> ChecklistPreview(widget, compact, modifier)
+        "starter-nothing-dot" -> NothingDotPreview(widget, snapshot, compact, modifier)
+        "starter-material-vitals" -> MaterialVitalsPreview(widget, snapshot, compact, modifier)
+        "starter-finance-tracker" -> FinanceTrackerPreview(widget, compact, modifier)
+        "starter-retro-crt" -> RetroCrtPreview(widget, snapshot, compact, modifier)
+        "starter-quick-note" -> QuickNotePreview(widget, compact, modifier)
         else -> if (!compact) {
             SlateLiveWebViewPreview(
                 widget = widget,
@@ -576,5 +581,215 @@ private fun CustomWidgetCompactCard(
             fontSize = 8.sp,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+private fun NothingDotPreview(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val label = widget.inputValues["label"] ?: "NODE-01"
+    val mode = widget.inputValues["mode"] ?: "RING"
+    val time = snapshot.displayValues["time"] ?: "9:41"
+    val bat = snapshot.displayValues["battery-pct"] ?: "84%"
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF09090B))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(if (compact) 5.dp else 7.dp).clip(CircleShape).background(Color(0xFFFF3B30)))
+                Text(label, color = Color.White, fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                mode,
+                color = if (mode == "RING") Color.White else Color(0xFF09090B),
+                fontFamily = SlateMonoFont,
+                fontSize = if (compact) 6.sp else 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (mode == "RING") Color(0xFFFF3B30) else Color.White)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+        Text(time, color = Color.White, fontFamily = SlateMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 20.sp else 32.sp)
+        Text("PWR $bat", color = Color(0xFFA1A1AA), fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp)
+    }
+}
+
+@Composable
+private fun MaterialVitalsPreview(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val steps = snapshot.displayValues["steps"] ?: "8,412"
+    val hr = snapshot.displayValues["heart-rate"] ?: "72 bpm"
+    val sleep = widget.inputValues["sleep_label"] ?: "7h 42m"
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF14121C))
+            .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 5.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(0.45f)
+                .fillMaxSize()
+                .clip(RoundedCornerShape(if (compact) 10.dp else 14.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFFD8CBFF), Color(0xFFA78BFA))))
+                .padding(if (compact) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("STEPS", color = Color(0xAA161320), fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+            Text(steps, color = Color(0xFF161320), fontSize = if (compact) 12.sp else 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        }
+        Column(modifier = Modifier.weight(0.55f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(if (compact) 8.dp else 12.dp))
+                    .background(Color(0xFFCCFF3F))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("HEART", color = Color(0xAA161320), fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
+                Text(hr, color = Color(0xFF161320), fontSize = if (compact) 10.sp else 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(if (compact) 8.dp else 12.dp))
+                    .background(Color(0xFFBAE6FD))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("SLEEP", color = Color(0xAA161320), fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
+                Text(sleep, color = Color(0xFF161320), fontSize = if (compact) 10.sp else 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinanceTrackerPreview(
+    widget: SlateWidgetPackage,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val cur = widget.inputValues["currency"] ?: "$"
+    val spent = widget.inputValues["spent"] ?: "42"
+    val budget = widget.inputValues["budget"] ?: "200"
+    val spentNum = spent.toIntOrNull() ?: 42
+    val budgetNum = (budget.toIntOrNull() ?: 200).coerceAtLeast(1)
+    val left = budgetNum - spentNum
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF101D18))
+            .border(1.dp, SlateColors.SuccessGreen.copy(alpha = 0.28f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("SPENT TODAY", color = SlateColors.SuccessGreen, fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+            Text(if (left >= 0) "Left $cur$left" else "Over $cur${-left}", color = if (left >= 0) SlateColors.TextSecondary else SlateColors.ErrorRed, fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp)
+        }
+        Text("$cur$spent", color = SlateColors.TextPrimary, fontFamily = SlateMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 18.sp else 28.sp)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("−10", "+10", "+50").forEachIndexed { idx, lbl ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (idx == 0) Color(0xFF1B2420) else SlateColors.SuccessGreen)
+                        .padding(vertical = if (compact) 2.dp else 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(lbl, color = if (idx == 0) SlateColors.TextPrimary else Color(0xFF052E16), fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RetroCrtPreview(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val tag = widget.inputValues["prompt_tag"] ?: "slate@android"
+    val time = snapshot.displayValues["time"] ?: "9:41"
+    val bat = snapshot.displayValues["battery-pct"] ?: "84%"
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF050805))
+            .border(1.5.dp, Color(0xFF2D4A1E), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 13.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("> $tag", color = Color(0xFFCCFF3F).copy(alpha = 0.85f), fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp)
+            Text("ONLINE", color = Color(0xFF4ADE80), fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(time, color = Color(0xFFCCFF3F), fontFamily = SlateMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 18.sp else 30.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("BAT $bat", color = Color(0xFF86EFAC), fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 9.sp)
+            Text(
+                "SYNC",
+                color = Color(0xFFCCFF3F),
+                fontFamily = SlateMonoFont,
+                fontSize = if (compact) 6.sp else 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .border(1.dp, Color(0xFFCCFF3F), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickNotePreview(
+    widget: SlateWidgetPackage,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val note = widget.inputValues["note"] ?: "Ship small, ship often, stay curious."
+    val author = widget.inputValues["author"] ?: "Daily note"
+    val paper = widget.inputValues["paper"] == "paper"
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(if (paper) Color(0xFFFBF7F0) else Color(0xFF1A1622))
+            .border(1.dp, Color(0xFFFB923C).copy(alpha = 0.35f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text("“", color = Color(0xFFFB923C), fontSize = if (compact) 16.sp else 24.sp, fontWeight = FontWeight.Black)
+        Text(
+            note,
+            color = if (paper) Color(0xFF1F1B16) else SlateColors.TextPrimary,
+            fontSize = if (compact) 8.sp else 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2
+        )
+        Text(author, color = Color(0xFFFB923C), fontSize = if (compact) 7.sp else 10.sp)
     }
 }
