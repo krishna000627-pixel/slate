@@ -17,6 +17,7 @@ object SlateHtmlRenderer {
         val resolvedHtml = SlateTokenEngine.resolveTemplate(pkg.html, pkg, snapshot)
         val resolvedCss = SlateTokenEngine.resolveTemplate(pkg.css, pkg, snapshot)
         val resolvedJs = SlateTokenEngine.resolveTemplate(pkg.js, pkg, snapshot)
+            .replace("</script", "<\\/script", ignoreCase = true)
         val cssVars = SlateTokenEngine.buildCssVariables(pkg, snapshot)
         val jsBootstrap = SlateTokenEngine.buildJsBridgeBootstrap(pkg, snapshot)
         val themeClass = if (darkMode) "dark" else "light"
@@ -31,8 +32,9 @@ object SlateHtmlRenderer {
                 html, body {
                   margin: 0;
                   padding: 0;
-                  width: 100%;
-                  height: 100%;
+                  width: 100vw;
+                  height: 100vh;
+                  min-height: 100%;
                   background: transparent;
                   font-family: -apple-system, Roboto, "Inter", sans-serif;
                   overflow: hidden;
@@ -40,7 +42,13 @@ object SlateHtmlRenderer {
                   -webkit-tap-highlight-color: transparent;
                 }
                 * { box-sizing: border-box; }
-                main { width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; }
+                main {
+                  width: 100%;
+                  height: 100%;
+                  min-height: 100%;
+                  box-sizing: border-box;
+                  overflow: hidden;
+                }
                 $cssVars
                 $resolvedCss
               </style>
@@ -48,6 +56,16 @@ object SlateHtmlRenderer {
             <body>
               $resolvedHtml
               <script>
+                window.onerror = function(msg, src, line) {
+                  if (window.SlateNativeBridge && window.SlateNativeBridge.onError) {
+                    window.SlateNativeBridge.onError("L" + line + ": " + String(msg));
+                  }
+                };
+                window.onunhandledrejection = function(e) {
+                  if (window.SlateNativeBridge && window.SlateNativeBridge.onError) {
+                    window.SlateNativeBridge.onError(String(e && e.reason ? e.reason : e));
+                  }
+                };
                 $jsBootstrap
                 document.addEventListener('click', function(e) {
                   var el = e.target.closest('[${BrandConfig.ATTR_ACTION}]');

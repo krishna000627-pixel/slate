@@ -350,22 +350,30 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             else -> SlateWidgetProvider4x2::class.java
         }
         val provider = ComponentName(context, providerClass)
+        val pinIntent = Intent(context, com.slate.widgets.services.SlateActionReceiver::class.java).apply {
+            action = com.slate.widgets.services.SlateActionReceiver.ACTION_PIN_SUCCESS
+            putExtra(com.slate.widgets.services.SlateActionReceiver.EXTRA_WIDGET_ID, widget.manifest.id)
+            putExtra(com.slate.widgets.services.SlateActionReceiver.EXTRA_SIZE_KEY, sizeKey)
+        }
+        val callbackFlags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         val callback = PendingIntent.getBroadcast(
             context,
             widget.manifest.id.hashCode(),
-            Intent(),
-            PendingIntent.FLAG_IMMUTABLE
+            pinIntent,
+            callbackFlags
         )
         manager.requestPinAppWidget(provider, null, callback)
-        viewModelScope.launch {
-            db.draftDao().setPinned(widget.manifest.id, true)
-            val ids = manager.getAppWidgetIds(provider)
-            ids.lastOrNull()?.let { id ->
-                db.widgetInstanceDao().upsert(WidgetInstanceEntity(id, widget.manifest.id, sizeKey))
-            }
-            com.slate.widgets.services.BaseSlateWidgetProvider.refreshAll(context)
-        }
-        showMessage("Pinning ${widget.manifest.name} ($sizeKey) to Home Screen")
+        showMessage("Choose where to place ${widget.manifest.name} ($sizeKey)")
+    }
+
+    fun updateWidgetInput(widgetId: String, key: String, value: String) {
+        val current = getWidget(widgetId) ?: return
+        val nextInputs = current.inputValues.toMutableMap().apply { put(key, value) }
+        saveDraft(current.copy(inputValues = nextInputs), recordVersion = false)
     }
 
     fun importSlateUri(context: Context, uri: Uri) {

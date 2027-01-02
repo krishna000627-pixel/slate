@@ -362,3 +362,120 @@ fun CanvasStyleSheet(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InputsEditorSheet(
+    inputs: Map<String, String>,
+    onDismiss: () -> Unit,
+    onSave: (Map<String, String>) -> Unit
+) {
+    var map by remember(inputs) { mutableStateOf(inputs.toMutableMap()) }
+    var newKey by remember { mutableStateOf("") }
+    var newValue by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SlateColors.SurfaceSheet
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Widget Inputs (${map.size})", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close", tint = SlateColors.TextSecondary) }
+            }
+            Text(
+                "Use {{input.key}} or {{key}} in HTML/CSS and window.slate.getInput('key') in JS.",
+                color = SlateColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            if (map.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier.height((map.size * 72).coerceIn(80, 260).dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    itemsIndexed(map.entries.toList(), key = { _, e -> e.key }) { _, entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = entry.value,
+                                onValueChange = { v ->
+                                    map = map.toMutableMap().apply { put(entry.key, v) }
+                                },
+                                label = { Text(entry.key, fontFamily = SlateMonoFont, fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = {
+                                map = map.toMutableMap().apply { remove(entry.key) }
+                            }) {
+                                Icon(Icons.Rounded.Delete, "Remove", tint = SlateColors.ErrorRed, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = newKey,
+                    onValueChange = { newKey = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '-' } },
+                    label = { Text("New key") },
+                    singleLine = true,
+                    modifier = Modifier.weight(0.45f)
+                )
+                OutlinedTextField(
+                    value = newValue,
+                    onValueChange = { newValue = it },
+                    label = { Text("Value") },
+                    singleLine = true,
+                    modifier = Modifier.weight(0.55f)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(SlateColors.AccentLavender)
+                        .clickable {
+                            val k = newKey.trim()
+                            if (k.isNotBlank()) {
+                                map = map.toMutableMap().apply { put(k, newValue) }
+                                newKey = ""
+                                newValue = ""
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Add, "Add input", tint = SlateColors.OnLavender)
+                }
+            }
+
+            Button(
+                onClick = { onSave(map.toMap()); onDismiss() },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+            ) {
+                Text("Save inputs", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}

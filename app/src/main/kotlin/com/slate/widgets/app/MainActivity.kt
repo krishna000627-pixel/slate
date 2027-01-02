@@ -8,6 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,12 +201,17 @@ private fun SlateAppRoot(
                 }
             }
         ) { innerPadding ->
-            Box(
+            AnimatedContent(
+                targetState = route,
+                transitionSpec = {
+                    fadeIn(tween(200)) togetherWith fadeOut(tween(160))
+                },
+                label = "route_transition",
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-            ) {
-                when (val r = route) {
+            ) { r ->
+                when (r) {
                     MainRoute.Home -> HomeScreen(
                         widgets = widgets,
                         snapshot = snapshot,

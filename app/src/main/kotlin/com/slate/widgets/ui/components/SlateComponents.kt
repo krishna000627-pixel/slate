@@ -1,6 +1,14 @@
 package com.slate.widgets.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -174,18 +182,26 @@ fun SegmentedPill(
     ) {
         options.forEachIndexed { idx, label ->
             val selected = idx == selectedIndex
+            val bgColor by animateColorAsState(
+                targetValue = if (selected) SlateColors.AccentLavenderSoft else Color.Transparent,
+                label = "seg_bg"
+            )
+            val txtColor by animateColorAsState(
+                targetValue = if (selected) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                label = "seg_txt"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(40.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (selected) SlateColors.AccentLavenderSoft else Color.Transparent)
+                    .background(bgColor)
                     .clickable { onSelect(idx) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    color = if (selected) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                    color = txtColor,
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -388,13 +404,24 @@ fun WidgetShowcaseCard(
     onQuickAdd: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "card_press_scale"
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(22.dp))
             .background(SlateColors.SurfaceCard)
             .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     ) {
         MeshBackdrop(
             modifier = Modifier

@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.slate.widgets.data.SlateTokenEngine
@@ -21,13 +22,17 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 object SlateWebViewSnapshotter {
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var lastHashes = mutableMapOf<String, String>()
+    private val lastHashes = mutableMapOf<String, String>()
 
     fun shouldRender(widgetKey: String, pkg: SlateWidgetPackage, snapshot: SlateTokenEngine.Snapshot, sizeKey: String): Boolean {
         val newHash = SlateTokenEngine.computeDirtyHash(pkg, snapshot, sizeKey)
         val changed = lastHashes[widgetKey] != newHash
         if (changed) lastHashes[widgetKey] = newHash
         return changed
+    }
+
+    fun invalidate(widgetKey: String) {
+        lastHashes.remove(widgetKey)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -41,14 +46,25 @@ object SlateWebViewSnapshotter {
     ): Bitmap? = suspendCancellableCoroutine { cont ->
         mainHandler.post {
             runCatching {
+                val safeW = widthPx.coerceAtLeast(120)
+                val safeH = heightPx.coerceAtLeast(120)
                 val webView = WebView(context.applicationContext).apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    settings.javaScriptEnabled = true
-                    settings.allowFileAccess = false
-                    settings.allowContentAccess = false
-                    settings.domStorageEnabled = false
-                    settings.databaseEnabled = false
-                    layout(0, 0, widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1))
+                    settings.apply {
+                        javaScriptEnabled = true
+                        allowFileAccess = false
+                        allowContentAccess = false
+                        domStorageEnabled = false
+                        databaseEnabled = false
+                        cacheMode = WebSettings.LOAD_NO_CACHE
+                        textZoom = 100
+                        useWideViewPort = true
+                    }
+                    measure(
+                        View.MeasureSpec.makeMeasureSpec(safeW, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(safeH, View.MeasureSpec.EXACTLY)
+                    )
+                    layout(0, 0, safeW, safeH)
                 }
 
                 var completed = false
@@ -65,26 +81,22 @@ object SlateWebViewSnapshotter {
                         mainHandler.postDelayed({
                             runCatching {
                                 webView.measure(
-                                    View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
-                                    View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+                                    View.MeasureSpec.makeMeasureSpec(safeW, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(safeH, View.MeasureSpec.EXACTLY)
                                 )
-                                webView.layout(0, 0, widthPx, heightPx)
-                                val bmp = Bitmap.createBitmap(
-                                    widthPx.coerceAtLeast(1),
-                                    heightPx.coerceAtLeast(1),
-                                    Bitmap.Config.ARGB_8888
-                                )
+                                webView.layout(0, 0, safeW, safeH)
+                                val bmp = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
                                 val canvas = Canvas(bmp)
                                 webView.draw(canvas)
                                 finish(bmp)
                             }.onFailure { finish(null) }
-                        }, 160L)
+                        }, 220L)
                     }
                 }
 
                 val html = SlateHtmlRenderer.assembleDocument(pkg, snapshot, darkMode)
-                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
-                mainHandler.postDelayed({ finish(null) }, 4000L)
+                webView.loadDataWithBaseURL("https://slate.local/", html, "text/html", "UTF-8", null)
+                mainHandler.postDelayed({ finish(null) }, 4500L)
             }.onFailure {
                 if (cont.isActive) cont.resume(null)
             }

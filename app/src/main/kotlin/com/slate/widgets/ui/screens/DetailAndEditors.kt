@@ -99,6 +99,7 @@ import com.slate.widgets.ui.components.SlateLiveWebViewPreview
 import com.slate.widgets.ui.components.WidgetInfoCard
 import com.slate.widgets.ui.sheets.BlockEditDialog
 import com.slate.widgets.ui.sheets.CanvasStyleSheet
+import com.slate.widgets.ui.sheets.InputsEditorSheet
 import com.slate.widgets.ui.sheets.LayersManagerSheet
 import com.slate.widgets.ui.sheets.PresetPickerSheet
 import com.slate.widgets.ui.sheets.VersionHistorySheet
@@ -586,6 +587,10 @@ fun VisualEditorScreen(
                     widget = draft,
                     snapshot = snapshot,
                     onActionTriggered = onPreviewAction,
+                    onInputChanged = { k, v ->
+                        val updatedInputs = draft.inputValues.toMutableMap().apply { put(k, v) }
+                        pushEdit(draft.copy(inputValues = updatedInputs))
+                    },
                     modifier = Modifier
                         .size(
                             width = (size.widthDp * zoom).dp.coerceAtMost(328.dp),
@@ -914,16 +919,30 @@ fun CodeEditorScreen(
 ) {
     var draft by remember(widget.manifest.id) { mutableStateOf(widget) }
     var lastSaved by remember(widget.manifest.id) { mutableStateOf(widget) }
+    var undoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
+    var redoStack by remember(widget.manifest.id) { mutableStateOf(listOf<SlateWidgetPackage>()) }
     var activeTab by remember { mutableStateOf("HTML") }
+    var sizeKey by remember { mutableStateOf(widget.manifest.defaultSize) }
     var showLintDialog by remember { mutableStateOf(false) }
+    var showInputsSheet by remember { mutableStateOf(false) }
+    var showConsole by remember { mutableStateOf(false) }
+    var consoleLogs by remember(widget.manifest.id) { mutableStateOf(listOf<String>()) }
 
+    fun pushCodeEdit(next: SlateWidgetPackage) {
+        undoStack = (undoStack + draft).takeLast(25)
+        redoStack = emptyList()
+        draft = next
+    }
+
+    val size = WidgetSize.fromKey(sizeKey)
     val currentText = when (activeTab) {
         "CSS" -> draft.css
         "JS" -> draft.js
         else -> draft.html
     }
     val lintIssues = remember(draft) { SlateLinter.lint(draft) }
-    val isDirty = draft.html != lastSaved.html || draft.css != lastSaved.css || draft.js != lastSaved.js
+    val isDirty = draft.html != lastSaved.html || draft.css != lastSaved.css ||
+        draft.js != lastSaved.js || draft.inputValues != lastSaved.inputValues
 
     Column(
         modifier = Modifier
@@ -964,7 +983,7 @@ fun CodeEditorScreen(
                     .clip(CircleShape)
                     .background(SlateColors.SurfaceSheet)
                     .border(1.dp, SlateColors.BorderSubtle, CircleShape)
-                    .clickable { onPin(draft, draft.manifest.defaultSize); lastSaved = draft },
+                    .clickable { onPin(draft, sizeKey); lastSaved = draft },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.Send, "Pin", tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
@@ -986,7 +1005,8 @@ fun CodeEditorScreen(
         MeshBackdrop(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(210.dp),
+            showDotGrid = true
         ) {
             Box(
                 Modifier
@@ -998,7 +1018,12 @@ fun CodeEditorScreen(
                     .clickable { showLintDialog = true },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Shield, "Lint", tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.AccentLime, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Rounded.Shield,
+                    "Lint",
+                    tint = if (lintIssues.any { it.severity == LintSeverity.ERROR }) SlateColors.ErrorRed else SlateColors.AccentLime,
+                    modifier = Modifier.size(16.dp)
+                )
             }
             Box(
                 Modifier
@@ -1015,22 +1040,95 @@ fun CodeEditorScreen(
             SlateLiveWebViewPreview(
                 widget = draft,
                 snapshot = snapshot,
-                onActionTriggered = onPreviewAction,
+                onActionTriggered = { act ->
+                    consoleLogs = (consoleLogs + "[ACTION] $act").takeLast(25)
+                    onPreviewAction(act)
+                },
+                onInputChanged = { k, v ->
+                    consoleLogs = (consoleLogs + "[INPUT] $k=$v").takeLast(25)
+                    val updatedInputs = draft.inputValues.toMutableMap().apply { put(k, v) }
+                    draft = draft.copy(inputValues = updatedInputs)
+                },
+                onConsoleMessage = { msg ->
+                    consoleLogs = (consoleLogs + msg).takeLast(25)
+                },
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(width = 270.dp, height = 148.dp)
+                    .size(
+                        width = size.widthDp.dp.coerceAtMost(310.dp),
+                        height = size.heightDp.dp.coerceAtMost(176.dp)
+                    )
                     .clip(RoundedCornerShape(20.dp))
             )
+            // Floating size switcher bottom-left
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xBB16151E))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                listOf("2x2", "4x2", "4x4").forEach { s ->
+                    val active = s == sizeKey
+                    Text(
+                        s.replace('x', '×'),
+                        color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) SlateColors.AccentLavender else Color.Transparent)
+                            .clickable { sizeKey = s }
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            // Console toggle bottom-right
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
                     .padding(12.dp)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x9916151E)),
-                contentAlignment = Alignment.Center
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (showConsole) SlateColors.AccentLavender else Color(0x9916151E))
+                    .clickable { showConsole = !showConsole }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
-                Icon(Icons.Rounded.ZoomIn, "Fit", tint = SlateColors.TextPrimary, modifier = Modifier.size(16.dp))
+                Text(
+                    "Log (${consoleLogs.size})",
+                    color = if (showConsole) SlateColors.OnLavender else SlateColors.TextPrimary,
+                    fontFamily = SlateMonoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Collapsible JS Console strip
+        if (showConsole) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .background(Color(0xFF0A090F))
+                    .border(1.dp, SlateColors.BorderSubtle)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (consoleLogs.isEmpty()) {
+                    Text("No console output yet. Tap preview or log with console.log().", color = SlateColors.TextMuted, fontFamily = SlateMonoFont, fontSize = 10.sp)
+                } else {
+                    consoleLogs.forEach { entry ->
+                        val tint = when {
+                            entry.startsWith("[ERROR]") -> SlateColors.ErrorRed
+                            entry.startsWith("[ACTION]") || entry.startsWith("[INPUT]") -> SlateColors.AccentLime
+                            else -> SlateColors.TextSecondary
+                        }
+                        Text(entry, color = tint, fontFamily = SlateMonoFont, fontSize = 10.sp)
+                    }
+                }
             }
         }
 
@@ -1039,20 +1137,20 @@ fun CodeEditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(SlateColors.BgCanvas)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(999.dp)).background(SlateColors.BorderSubtle))
         }
 
-        // Scrollable code toolbar
+        // Scrollable code toolbar with Undo/Redo, Inputs, Tokens & Auto-fix
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(SlateColors.SurfaceCard)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf("HTML", "CSS", "JS").forEach { tab ->
@@ -1062,17 +1160,38 @@ fun CodeEditorScreen(
                         .clip(RoundedCornerShape(999.dp))
                         .background(if (active) SlateColors.AccentLavenderSoft else Color.Transparent)
                         .clickable { activeTab = tab }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .padding(horizontal = 13.dp, vertical = 6.dp)
                 ) {
                     Text(tab, color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
+            }
+            CompactIconCircle(Icons.Rounded.Undo, "Undo", enabled = undoStack.isNotEmpty()) {
+                val prev = undoStack.last()
+                undoStack = undoStack.dropLast(1)
+                redoStack = redoStack + draft
+                draft = prev
+            }
+            CompactIconCircle(Icons.Rounded.Redo, "Redo", enabled = redoStack.isNotEmpty()) {
+                val next = redoStack.last()
+                redoStack = redoStack.dropLast(1)
+                undoStack = undoStack + draft
+                draft = next
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SlateColors.SurfaceSheet)
+                    .clickable { showInputsSheet = true }
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
+            ) {
+                Text("Inputs (${draft.inputValues.size})", color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
             }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(SlateColors.SurfaceSheet)
                     .clickable(onClick = onOpenReference)
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
             ) {
                 Text("+ Token", color = SlateColors.AccentLime, style = MaterialTheme.typography.labelMedium)
             }
@@ -1080,14 +1199,11 @@ fun CodeEditorScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(SlateColors.SurfaceSheet)
-                    .clickable {
-                        draft = SlateLinter.autoFix(draft)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .clickable { pushCodeEdit(SlateLinter.autoFix(draft)) }
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
             ) {
                 Text("Auto-fix", color = SlateColors.AccentSky, style = MaterialTheme.typography.labelMedium)
             }
-            Icon(Icons.Rounded.MoreVert, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
         }
 
         val fileIssues = remember(lintIssues, activeTab) {
@@ -1138,13 +1254,13 @@ fun CodeEditorScreen(
                     fontSize = 11.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { draft = SlateLinter.autoFix(draft) }
+                        .clickable { pushCodeEdit(SlateLinter.autoFix(draft)) }
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
         }
 
-        // Full-bleed dark code surface (#0D0C12) with line numbers + syntax highlighting + lint underlines
+        // Full-bleed dark code surface (#0D0C12) with synced line numbers + horizontal scroll
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -1166,26 +1282,37 @@ fun CodeEditorScreen(
                     )
                 }
             }
-            BasicTextField(
-                value = currentText,
-                onValueChange = { updated ->
-                    draft = when (activeTab) {
-                        "CSS" -> draft.copy(css = updated)
-                        "JS" -> draft.copy(js = updated)
-                        else -> draft.copy(html = updated)
-                    }
-                },
-                visualTransformation = highlighter,
-                textStyle = TextStyle(
-                    color = SlateColors.TextPrimary,
-                    fontFamily = SlateMonoFont,
-                    fontSize = 12.sp,
-                    lineHeight = 20.sp
-                ),
-                cursorBrush = SolidColor(SlateColors.AccentLavender),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Box(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                BasicTextField(
+                    value = currentText,
+                    onValueChange = { updated ->
+                        val next = when (activeTab) {
+                            "CSS" -> draft.copy(css = updated)
+                            "JS" -> draft.copy(js = updated)
+                            else -> draft.copy(html = updated)
+                        }
+                        pushCodeEdit(next)
+                    },
+                    visualTransformation = highlighter,
+                    textStyle = TextStyle(
+                        color = SlateColors.TextPrimary,
+                        fontFamily = SlateMonoFont,
+                        fontSize = 12.sp,
+                        lineHeight = 20.sp
+                    ),
+                    cursorBrush = SolidColor(SlateColors.AccentLavender),
+                    modifier = Modifier.width(680.dp)
+                )
+            }
         }
+    }
+
+    if (showInputsSheet) {
+        InputsEditorSheet(
+            inputs = draft.inputValues,
+            onDismiss = { showInputsSheet = false },
+            onSave = { updated -> pushCodeEdit(draft.copy(inputValues = updated)) }
+        )
     }
 
     if (showLintDialog) {
@@ -1193,7 +1320,7 @@ fun CodeEditorScreen(
             issues = lintIssues,
             onDismiss = { showLintDialog = false },
             onAutoFix = {
-                draft = SlateLinter.autoFix(draft)
+                pushCodeEdit(SlateLinter.autoFix(draft))
                 showLintDialog = false
             }
         )

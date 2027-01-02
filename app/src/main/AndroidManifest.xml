@@ -71,12 +71,13 @@
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Deterministic widget tap router -->
+        <!-- Deterministic widget tap & pin-success router -->
         <receiver
             android:name="com.slate.widgets.services.SlateActionReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.slate.widgets.action.TAP" />
+                <action android:name="com.slate.widgets.action.PIN_SUCCESS" />
             </intent-filter>
         </receiver>
 

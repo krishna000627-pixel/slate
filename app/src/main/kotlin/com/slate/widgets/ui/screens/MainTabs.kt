@@ -1,5 +1,6 @@
 package com.slate.widgets.ui.screens
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -152,17 +153,28 @@ fun HomeScreen(
             }
         }
 
-        // Live telemetry strip
+        // Live telemetry strip with pulsing active dot
         item {
+            val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "live_pulse")
+            val pulseAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(950),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ),
+                label = "pulse_alpha"
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         Modifier
-                            .size(7.dp)
+                            .size(8.dp)
+                            .graphicsLayer { alpha = if (liveCount > 0) pulseAlpha else 0.7f }
                             .clip(CircleShape)
-                            .background(if (liveCount > 0) SlateColors.AccentLime else SlateColors.TextMuted)
+                            .background(if (liveCount > 0) SlateColors.AccentLime else SlateColors.AccentLavender.copy(alpha = 0.65f))
                     )
-                    Text("$liveCount live", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("$liveCount live · ${widgets.size} widgets", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.BatteryStd, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(14.dp))

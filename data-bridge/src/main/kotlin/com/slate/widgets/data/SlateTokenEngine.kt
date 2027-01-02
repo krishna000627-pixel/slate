@@ -14,7 +14,7 @@ import org.json.JSONObject
  */
 object SlateTokenEngine {
 
-    private val tokenPattern = Regex("""\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}""")
+    private val tokenPattern = Regex("""\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}""")
 
     data class Snapshot(
         val displayValues: Map<String, String>,
@@ -22,7 +22,7 @@ object SlateTokenEngine {
         val cssVars: Map<String, String> = emptyMap()
     )
 
-    /** Resolves `{{tokens}}` inside any HTML, CSS, or JS text, respecting manifest permissions. */
+    /** Resolves `{{tokens}}` (including `{{input.key}}` and `{{data.key}}`) respecting manifest permissions. */
     fun resolveTemplate(
         source: String,
         pkg: SlateWidgetPackage,
@@ -30,14 +30,24 @@ object SlateTokenEngine {
     ): String {
         val permitted = pkg.manifest.permissions.toSet()
         return tokenPattern.replace(source) { match ->
-            val key = match.groupValues[1]
-            // User inputs always resolve
+            val rawKey = match.groupValues[1]
+            // Dotted or hyphenated input lookups: {{input.title}} / {{input-title}} / {{inputs.title}}
+            if (rawKey.startsWith("input.") || rawKey.startsWith("inputs.") || rawKey.startsWith("input-")) {
+                val inputKey = rawKey
+                    .removePrefix("inputs.")
+                    .removePrefix("input.")
+                    .removePrefix("input-")
+                return@replace pkg.inputValues[inputKey]
+                    ?: pkg.inputsSchema.inputs.firstOrNull { it.key == inputKey }?.defaultValue
+                    ?: ""
+            }
+            val key = rawKey.removePrefix("data.")
+            // User inputs always resolve directly
             if (pkg.inputValues.containsKey(key)) {
                 return@replace pkg.inputValues[key].orEmpty()
             }
-            if (key.startsWith("input-")) {
-                val inputKey = key.removePrefix("input-")
-                return@replace pkg.inputValues[inputKey].orEmpty()
+            pkg.inputsSchema.inputs.firstOrNull { it.key == key }?.let { def ->
+                if (key !in snapshot.displayValues) return@replace def.defaultValue
             }
             if (!isTokenPermitted(key, permitted)) {
                 return@replace ""
