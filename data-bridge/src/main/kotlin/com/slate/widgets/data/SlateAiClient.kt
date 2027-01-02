@@ -187,7 +187,7 @@ class SlateAiClient {
             id = UUID.randomUUID().toString(),
             name = obj.optString("name", prompt.take(28).ifBlank { "AI Widget" }),
             author = "You",
-            authorHandle = "@local",
+            authorHandle = "",
             defaultSize = size.key
         )).copy(
             name = obj.optString("name", base?.manifest?.name ?: "AI Widget"),

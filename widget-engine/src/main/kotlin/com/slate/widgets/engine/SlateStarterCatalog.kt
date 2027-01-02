@@ -19,7 +19,7 @@ object SlateStarterCatalog {
             manifest = SlateManifest(
                 id = "starter-clock-progress",
                 name = "Horizon Clock",
-                author = "Slate Originals",
+                author = "Built-in",
                 authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
@@ -124,7 +124,7 @@ object SlateStarterCatalog {
                   justify-content: center;
                 }
                 .pct { font-size: 18cqmin; font-weight: 700; color: #F5F4F8; font-family: monospace; }
-                .sub { font-size: 7cqmin; color: #A4A1B5; margin-top: 2cqmin; }
+                .sub { font-size: clamp(10px, 7cqmin, 13px); color: #A4A1B5; margin-top: 2cqmin; }
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "9.2k"
@@ -204,7 +204,7 @@ object SlateStarterCatalog {
             manifest = SlateManifest(
                 id = "starter-now-playing",
                 name = "Wavy Player",
-                author = "Slate Originals",
+                author = "Built-in",
                 authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("4x1", "4x2"),
@@ -312,7 +312,7 @@ object SlateStarterCatalog {
             manifest = SlateManifest(
                 id = "starter-daily-checklist",
                 name = "Focus Checklist",
-                author = "Slate Originals",
+                author = "Built-in",
                 authorHandle = "",
                 defaultSize = "4x4",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
@@ -350,8 +350,9 @@ object SlateStarterCatalog {
             css = """
                 main.card {
                   container-type: size;
+                  height: 100%;
                   min-height: 100%;
-                  padding: 10cqmin;
+                  padding: 8cqmin;
                   border-radius: 14cqmin;
                   background: #16151E;
                   border: 1px solid rgba(255,255,255,0.08);
@@ -360,9 +361,9 @@ object SlateStarterCatalog {
                   flex-direction: column;
                   gap: 6cqmin;
                 }
-                .head { display: flex; justify-content: space-between; align-items: center; font-size: 7cqmin; color: #A4A1B5; }
-                button { border: none; background: rgba(167,139,250,0.18); color: #A78BFA; padding: 2cqmin 6cqmin; border-radius: 99px; font-size: 7cqmin; }
-                .item { font-size: 8.5cqmin; padding: 4cqmin 6cqmin; background: #1B1A24; border-radius: 6cqmin; }
+                .head { display: flex; justify-content: space-between; align-items: center; font-size: clamp(10px, 7cqmin, 13px); color: #A4A1B5; }
+                button { border: none; background: rgba(167,139,250,0.18); color: #A78BFA; padding: 2cqmin 6cqmin; border-radius: 99px; font-size: clamp(10px, 7cqmin, 13px); }
+                .item { font-size: clamp(11px, 8.5cqmin, 15px); padding: 4cqmin 6cqmin; background: #1B1A24; border-radius: 6cqmin; }
             """.trimIndent(),
             primaryInputKey = "item_1",
             verifiedCreator = true,
@@ -546,6 +547,886 @@ object SlateStarterCatalog {
             inputsSchema = SlateInputsSchema()
         )
 
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-minimal-time",
+                name = "Pure Time",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Pure Time — Minimal Slate widget ready to customize.",
+                widgetInfo = "Pure Time uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Minimal"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:grid;place-items:center;height:100%;text-align:center"><div><div style="font-size:clamp(22px,24cqmin,44px);font-weight:800;letter-spacing:-.04em">{{time}}</div><div style="font-size:clamp(9px,7cqmin,12px);color:#8E8AA3;margin-top:4px">{{date}}</div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0B0A10; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-lime-clock",
+                name = "Acid Clock",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Acid Clock — OLED Slate widget ready to customize.",
+                widgetInfo = "Acid Clock uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("OLED"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:flex-end;height:100%"><div><div style="font-size:10px;color:#CCFF3F;letter-spacing:.12em;font-weight:700">LIVE</div><div style="font-size:clamp(26px,26cqmin,48px);font-weight:800;font-family:monospace;line-height:1">{{time}}</div></div><div style="font-size:12px;color:#A4A1B5">{{date}}</div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E0F0B; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-day-arc",
+                name = "Day Progress",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Day Progress — Progress Slate widget ready to customize.",
+                widgetInfo = "Day Progress uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Progress"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#60A5FA;font-weight:700;letter-spacing:.1em">DAY</small><b style="font-size:clamp(20px,20cqmin,36px);font-family:monospace">{{day-progress-pct}}</b><div style="height:6px;border-radius:99px;background:#23273A;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--day-progress,.5),1)*100%);background:#60A5FA"></div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #11131D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-alarm-card",
+                name = "Next Alarm",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Next Alarm — Utility Slate widget ready to customize.",
+                widgetInfo = "Next Alarm uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Utility"),
+                accentHex = "#FBBF24"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FBBF24;font-weight:700">ALARM</small><b style="font-size:clamp(18px,18cqmin,32px);font-family:monospace">{{next-alarm}}</b><span style="font-size:10px;color:#A4A1B5">{{date}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #17140D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-night-stand",
+                name = "Nightstand",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Nightstand — OLED Slate widget ready to customize.",
+                widgetInfo = "Nightstand uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("OLED"),
+                accentHex = "#F87171"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;align-items:center;justify-content:space-between;height:100%"><b style="font-size:clamp(28px,28cqmin,52px);color:#F87171;font-family:monospace">{{time}}</b><div style="text-align:right;font-size:11px;color:#8E8AA3"><div>{{battery-pct}}</div><div>{{date}}</div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #09070A; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-dot-matrix-clock",
+                name = "Dot Matrix Clock",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Time",
+                description = "Dot Matrix Clock — Retro Slate widget ready to customize.",
+                widgetInfo = "Dot Matrix Clock uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Retro"),
+                accentHex = "#F5F4F8"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:center;gap:6px;height:100%"><div style="font-size:9px;letter-spacing:.2em;color:#6F6C80">CHRONO · {{date}}</div><div style="font-size:clamp(28px,26cqmin,48px);font-weight:800;font-family:monospace;letter-spacing:.08em">{{time}}</div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0A0A0D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-glass-date",
+                name = "Calendar Tile",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Calendar",
+                description = "Calendar Tile — Minimal Slate widget ready to customize.",
+                widgetInfo = "Calendar Tile uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Minimal"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><span style="font-size:10px;color:#A78BFA;font-weight:700;letter-spacing:.12em">TODAY</span><b style="font-size:clamp(14px,13cqmin,22px)">{{date}}</b><span style="font-size:10px;color:#8E8AA3">{{time}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #181524; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-next-event",
+                name = "Up Next",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Calendar",
+                description = "Up Next — Live Slate widget ready to customize.",
+                widgetInfo = "Up Next uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Live"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><span style="font-size:10px;color:#60A5FA;font-weight:700;letter-spacing:.1em">NEXT EVENT</span><b style="font-size:clamp(14px,12cqmin,20px)">{{next-event}}</b><span style="font-size:11px;color:#A4A1B5">{{next-event-time}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #131722; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-agenda-mini",
+                name = "Agenda Card",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Calendar",
+                description = "Agenda Card — Schedule Slate widget ready to customize.",
+                widgetInfo = "Agenda Card uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Schedule"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><div><small style="color:#CCFF3F;font-weight:700">AGENDA</small><div style="font-size:15px;font-weight:700;margin-top:4px">{{next-event}}</div></div><b style="font-family:monospace;font-size:13px">{{next-event-time}}</b></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #121512; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-week-strip",
+                name = "Week Pulse",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Calendar",
+                description = "Week Pulse — Compact Slate widget ready to customize.",
+                widgetInfo = "Week Pulse uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Compact"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:monospace;font-size:11px;color:#8E8AA3"><span>M</span><span>T</span><span>W</span><span>T</span><b style="color:#0B0A10;background:#A78BFA;padding:4px 8px;border-radius:99px">F</b><span>S</span><span>S</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #14131D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-temp-pill",
+                name = "Sky Temp",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Sky Temp — Live Slate widget ready to customize.",
+                widgetInfo = "Sky Temp uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Live"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><span style="font-size:10px;color:#60A5FA;font-weight:700">{{city}}</span><b style="font-size:clamp(22px,24cqmin,40px)">{{temp}}</b><span style="font-size:10px;color:#A4A1B5">{{weather-condition}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #141B29; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-aqi-badge",
+                name = "Air Quality",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Air Quality — Health Slate widget ready to customize.",
+                widgetInfo = "Air Quality uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Health"),
+                accentHex = "#4ADE80"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#4ADE80;font-weight:700;letter-spacing:.1em">AQI</small><b style="font-size:clamp(22px,24cqmin,40px);font-family:monospace">{{aqi}}</b><span style="font-size:10px;color:#8E8AA3">{{city}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1C16; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-humidity-card",
+                name = "Humidity Dial",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Humidity Dial — Live Slate widget ready to customize.",
+                widgetInfo = "Humidity Dial uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Live"),
+                accentHex = "#38BDF8"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#38BDF8;font-weight:700">HUMIDITY</small><b style="font-size:clamp(20px,22cqmin,36px);font-family:monospace">{{humidity}}</b><span style="font-size:10px;color:#8E8AA3">{{weather-condition}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1924; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-wind-gauge",
+                name = "Wind Speed",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Wind Speed — Live Slate widget ready to customize.",
+                widgetInfo = "Wind Speed uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Live"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#A78BFA;font-weight:700">WIND</small><b style="font-size:clamp(16px,16cqmin,28px);font-family:monospace">{{wind}}</b><span style="font-size:10px;color:#8E8AA3">{{city}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #151322; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-sunset-bar",
+                name = "Golden Hour",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Golden Hour — Glass Slate widget ready to customize.",
+                widgetInfo = "Golden Hour uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Glass"),
+                accentHex = "#FB923C"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><div style="display:flex;justify-content:space-between;font-size:10px;color:#FB923C;font-weight:700"><span>{{city}}</span><span>{{weather-condition}}</span></div><b style="font-size:clamp(24px,22cqmin,40px)">{{temp}}</b><div style="height:5px;border-radius:99px;background:#332018;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--day-progress,.5),1)*100%);background:#FB923C"></div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1E130D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-weather-compact",
+                name = "Pocket Weather",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Weather",
+                description = "Pocket Weather — Compact Slate widget ready to customize.",
+                widgetInfo = "Pocket Weather uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Compact"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><b style="font-size:20px">{{temp}}</b><span style="font-size:12px;color:#A4A1B5">{{weather-condition}} · {{city}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #131926; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-batt-pill",
+                name = "Power Pill",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Battery",
+                description = "Power Pill — Compact Slate widget ready to customize.",
+                widgetInfo = "Power Pill uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Compact"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;align-items:center;justify-content:space-between;height:100%"><b style="font-family:monospace;font-size:18px;color:#CCFF3F">{{battery-pct}}</b><span style="font-size:10px;color:#A4A1B5">{{battery-state}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #11140B; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-batt-bar",
+                name = "Charge Bar",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Battery",
+                description = "Charge Bar — Live Slate widget ready to customize.",
+                widgetInfo = "Charge Bar uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Live"),
+                accentHex = "#4ADE80"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><div style="display:flex;justify-content:space-between"><b style="font-family:monospace;font-size:26px">{{battery-pct}}</b><span style="color:#4ADE80;font-size:11px;font-weight:700">{{battery-state}}</span></div><div style="height:10px;border-radius:99px;background:#1B2B22;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--battery,.8),1)*100%);background:#4ADE80"></div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1712; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-batt-mono",
+                name = "Mono Cell",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Battery",
+                description = "Mono Cell — OLED Slate widget ready to customize.",
+                widgetInfo = "Mono Cell uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("OLED"),
+                accentHex = "#F5F4F8"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#6F6C80;letter-spacing:.14em">CELL</small><b style="font-family:monospace;font-size:clamp(22px,24cqmin,40px)">{{battery-pct}}</b><span style="font-size:10px;color:#A4A1B5">{{battery-state}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0A0A0D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-bt-buds",
+                name = "Bluetooth Buds",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Battery",
+                description = "Bluetooth Buds — Device Slate widget ready to customize.",
+                widgetInfo = "Bluetooth Buds uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Device"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><div><small style="color:#A78BFA;font-weight:700">AUDIO</small><div style="font-size:15px;font-weight:700;margin-top:4px">{{bt-device}}</div></div><b style="font-family:monospace;font-size:22px;color:#CCFF3F">{{bt-battery}}</b></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #161422; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-storage-meter",
+                name = "Storage Vault",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "Storage Vault — Telemetry Slate widget ready to customize.",
+                widgetInfo = "Storage Vault uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Telemetry"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#60A5FA;font-weight:700">STORAGE</small><b style="font-family:monospace;font-size:18px">{{storage-free}}</b><div style="height:6px;border-radius:99px;background:#1E293B;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--storage,.6),1)*100%);background:#60A5FA"></div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #101622; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-ram-gauge",
+                name = "Memory Gauge",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "Memory Gauge — Telemetry Slate widget ready to customize.",
+                widgetInfo = "Memory Gauge uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Telemetry"),
+                accentHex = "#F472B6"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#F472B6;font-weight:700">MEMORY</small><b style="font-family:monospace;font-size:18px">LIVE</b><div style="height:6px;border-radius:99px;background:#341E2E;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--ram,.5),1)*100%);background:#F472B6"></div></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1D111A; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-torch-tile",
+                name = "Flashlight",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "1x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "Flashlight — Action Slate widget ready to customize.",
+                widgetInfo = "Flashlight uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Action"),
+                accentHex = "#FBBF24"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><button data-slate-action="torch" style="width:100%;height:100%;border:0;background:transparent;color:#FBBF24;font-weight:800;font-size:12px">TORCH</button></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1A160B; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-refresh-tile",
+                name = "Quick Sync",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "1x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "Quick Sync — Action Slate widget ready to customize.",
+                widgetInfo = "Quick Sync uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Action"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><button data-slate-action="refresh" style="width:100%;height:100%;border:0;background:transparent;color:#CCFF3F;font-weight:800;font-size:11px">SYNC</button></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #12160C; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-quick-note",
+                name = "Quick Note",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "Quick Note — Interactive Slate widget ready to customize.",
+                widgetInfo = "Quick Note uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Interactive"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><div style="display:flex;justify-content:space-between"><small style="color:#A78BFA;font-weight:700">SCRATCHPAD</small><button data-slate-action="text-input:note" style="border:0;background:#A78BFA;color:#0B0A10;border-radius:99px;padding:2px 10px;font-weight:700;font-size:10px">Edit</button></div><div style="font-size:13px;color:#E5E4EC">Tap Edit to jot a line from your home screen.</div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #16151E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-now-play-mini",
+                name = "Now Playing Mini",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Media",
+                description = "Now Playing Mini — Media Slate widget ready to customize.",
+                widgetInfo = "Now Playing Mini uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Media"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#A78BFA;font-weight:700">PLAYING</small><div><b style="font-size:13px">{{media-title}}</b><div style="font-size:10px;color:#A4A1B5">{{media-artist}}</div></div><button data-slate-action="play-pause" style="border:0;background:#A78BFA;color:#0B0A10;border-radius:99px;padding:6px;font-weight:800;font-size:10px">PLAY / PAUSE</button></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1C162B; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-media-bar",
+                name = "Transport Bar",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Media",
+                description = "Transport Bar — Media Slate widget ready to customize.",
+                widgetInfo = "Transport Bar uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Media"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;gap:8px"><div style="min-width:0;overflow:hidden"><b style="font-size:12px">{{media-title}}</b></div><div style="display:flex;gap:6px"><button data-slate-action="previous" style="border:0;background:#252822;color:#fff;border-radius:99px;padding:6px 9px;font-size:10px">◄</button><button data-slate-action="play-pause" style="border:0;background:#CCFF3F;color:#0B0A10;border-radius:99px;padding:6px 10px;font-size:10px;font-weight:800">⏯</button><button data-slate-action="next" style="border:0;background:#252822;color:#fff;border-radius:99px;padding:6px 9px;font-size:10px">►</button></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #141612; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-vinyl-card",
+                name = "Studio Deck",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Media",
+                description = "Studio Deck — Media Slate widget ready to customize.",
+                widgetInfo = "Studio Deck uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Media"),
+                accentHex = "#F472B6"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><div><small style="color:#F472B6;font-weight:700">DECK</small><div style="font-size:16px;font-weight:800;margin-top:4px">{{media-title}}</div><div style="font-size:11px;color:#A4A1B5">{{media-artist}}</div></div><button data-slate-action="play-pause" style="border:0;background:#F472B6;color:#0B0A10;border-radius:99px;width:44px;height:44px;font-weight:900">▶</button></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1C1119; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-steps-ring",
+                name = "Steps Counter",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Health",
+                description = "Steps Counter — Health Slate widget ready to customize.",
+                widgetInfo = "Steps Counter uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Health"),
+                accentHex = "#4ADE80"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#4ADE80;font-weight:700">STEPS</small><b style="font-family:monospace;font-size:clamp(18px,20cqmin,32px)">{{steps}}</b><span style="font-size:10px;color:#8E8AA3">{{steps-pct}} of goal</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1A14; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-water-log",
+                name = "Water Log",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Health",
+                description = "Water Log — Health Slate widget ready to customize.",
+                widgetInfo = "Water Log uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Health"),
+                accentHex = "#38BDF8"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#38BDF8;font-weight:700">WATER</small><b style="font-family:monospace;font-size:24px">5 / 8</b><span style="font-size:10px;color:#A4A1B5">glasses today</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1924; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-chai-counter",
+                name = "Chai Counter",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Health",
+                description = "Chai Counter — Fun Slate widget ready to customize.",
+                widgetInfo = "Chai Counter uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Fun"),
+                accentHex = "#FB923C"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">CHAI</small><b style="font-family:monospace;font-size:26px">2 cups</b><span style="font-size:10px;color:#A4A1B5">keep it calm</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1E140E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-sleep-card",
+                name = "Sleep Window",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Health",
+                description = "Sleep Window — Health Slate widget ready to customize.",
+                widgetInfo = "Sleep Window uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Health"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><div><small style="color:#A78BFA;font-weight:700">SLEEP</small><b style="display:block;font-size:24px;margin-top:4px">7h 30m</b></div><span style="font-size:11px;color:#A4A1B5">23:15 → 06:45</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #161326; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-mood-check",
+                name = "Mood Check-In",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Health",
+                description = "Mood Check-In — Interactive Slate widget ready to customize.",
+                widgetInfo = "Mood Check-In uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Interactive"),
+                accentHex = "#F472B6"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#F472B6;font-weight:700">CHECK-IN</small><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:11px"><span style="background:#262030;padding:8px 0;border-radius:10px">Great</span><span style="background:#262030;padding:8px 0;border-radius:10px">Calm</span><span style="background:#262030;padding:8px 0;border-radius:10px">Tired</span><span style="background:#262030;padding:8px 0;border-radius:10px">Low</span></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1A141E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-breathe-478",
+                name = "Breathe 4-7-8",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Breathe 4-7-8 — Calm Slate widget ready to customize.",
+                widgetInfo = "Breathe 4-7-8 uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Calm"),
+                accentHex = "#4ADE80"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:grid;place-items:center;height:100%;text-align:center"><div><div style="font-size:10px;color:#4ADE80;letter-spacing:.16em;font-weight:700">INHALE</div><b style="font-size:28px;font-family:monospace">4·7·8</b></div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0C1814; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-focus-pill",
+                name = "Deep Work",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Deep Work — Focus Slate widget ready to customize.",
+                widgetInfo = "Deep Work uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Focus"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><span style="font-size:11px;color:#CCFF3F;font-weight:700">● FOCUS</span><b style="font-family:monospace;font-size:16px">25:00</b><button data-slate-action="timer-toggle" style="border:0;background:#CCFF3F;color:#0B0A10;border-radius:99px;padding:4px 12px;font-weight:800;font-size:10px">START</button></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #12150D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-affirmation",
+                name = "Daily Focus",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Daily Focus — Quote Slate widget ready to customize.",
+                widgetInfo = "Daily Focus uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Quote"),
+                accentHex = "#A78BFA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:center;gap:6px;height:100%"><small style="color:#A78BFA;letter-spacing:.12em;font-weight:700">MANTRA</small><div style="font-size:clamp(14px,12cqmin,20px);font-weight:700;line-height:1.25">Ship small, polish deep, stay consistent.</div></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #151320; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-study-block",
+                name = "Exam Countdown",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Exam Countdown — Focus Slate widget ready to customize.",
+                widgetInfo = "Exam Countdown uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Focus"),
+                accentHex = "#60A5FA"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><div><small style="color:#60A5FA;font-weight:700">STUDY GOAL</small><div style="font-size:15px;font-weight:700;margin-top:4px">Today · 3 blocks</div></div><b style="font-family:monospace;font-size:24px;color:#CCFF3F">03</b></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #111623; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-stopwatch",
+                name = "Stopwatch Tile",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Stopwatch Tile — Interactive Slate widget ready to customize.",
+                widgetInfo = "Stopwatch Tile uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Interactive"),
+                accentHex = "#FBBF24"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FBBF24;font-weight:700">TIMER</small><b style="font-family:monospace;font-size:22px">00:00</b><button data-slate-action="timer-toggle" style="border:0;background:#FBBF24;color:#0B0A10;border-radius:99px;padding:5px;font-weight:800;font-size:10px">TOGGLE</button></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #18150E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-habit-streak",
+                name = "Streak Flame",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "2x2",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Focus",
+                description = "Streak Flame — Habit Slate widget ready to customize.",
+                widgetInfo = "Streak Flame uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Habit"),
+                accentHex = "#FB923C"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">STREAK</small><b style="font-family:monospace;font-size:28px">14d</b><span style="font-size:10px;color:#A4A1B5">active run</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1F140E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
+        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "w-glance-classic",
+                name = "At a Glance",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x1",
+                supportedSizes = listOf("1x1", "2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery", "weather", "steps", "media", "calendar", "device", "local-state"),
+                category = "Utilities",
+                description = "At a Glance — Minimal Slate widget ready to customize.",
+                widgetInfo = "At a Glance uses live Slate tokens and adapts automatically across sizes.",
+                isMotion = false,
+                badges = listOf("Minimal"),
+                accentHex = "#F5F4F8"
+            ),
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%"><b style="font-size:13px">{{date}}</b><span style="font-size:12px;color:#A4A1B5">{{temp}} · {{battery-pct}}</span></div></main>""",
+            css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #121118; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        )
     )
 
     val curatedCollections: List<SlateCollection> = listOf(

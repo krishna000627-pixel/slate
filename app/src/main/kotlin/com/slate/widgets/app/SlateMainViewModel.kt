@@ -236,7 +236,7 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 id = UUID.randomUUID().toString(),
                 name = name,
                 author = "You",
-                authorHandle = "@local",
+                authorHandle = "",
                 defaultSize = defaultSize.key,
                 permissions = listOf("time", "battery", "weather", "local-state"),
                 description = "Custom Slate widget",
@@ -255,7 +255,7 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 id = UUID.randomUUID().toString(),
                 name = "${source.manifest.name} Remix",
                 author = "You",
-                authorHandle = "@local"
+                authorHandle = ""
             ),
             isFavorite = false,
             isPinned = false
@@ -292,7 +292,7 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             title = cleanTitle,
             description = description.trim().ifBlank { "Personal widget set curated in Slate." },
             creatorName = "You",
-            creatorHandle = "@local",
+            creatorHandle = "",
             visibility = "private",
             featuredHeroIds = heroIds,
             widgetIds = heroIds,

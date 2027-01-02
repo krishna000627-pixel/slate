@@ -40,6 +40,7 @@ object SlateHtmlRenderer {
                   -webkit-tap-highlight-color: transparent;
                 }
                 * { box-sizing: border-box; }
+                main { width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; }
                 $cssVars
                 $resolvedCss
               </style>
