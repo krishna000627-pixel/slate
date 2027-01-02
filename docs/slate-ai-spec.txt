@@ -20,8 +20,9 @@ Build a single `.slate` widget ZIP archive (files at ZIP root, no wrapper folder
 ## Built-In Tap Actions (`data-slate-action="..."`, max 10)
 `block-open` | `refresh` | `play-pause` | `next` | `previous` | `timer-start` | `timer-pause` | `timer-reset` | `timer-toggle` | `torch` | `open-url` | `open-app:<pkg>` | `text-input:<key>` | `broadcast:<name>`
 
-## Design & Security Rules
+## Design, Images & Security Rules
 - Dark OLED palette: `#0B0A10` canvas, `#16151E` card, `#F5F4F8` text, `#A4A1B5` muted, `#A78BFA` lavender, `#CCFF3F` lime.
+- **Image Backgrounds:** Supported via `assets/bg.png` inside the `.slate` ZIP, CSS `background-image: url('{{input.bg_image}}')` (`type: "image"` or `"url"` in `inputs.json`), or inline SVG art. Always add `background-size: cover; background-position: center;` and a subtle dark gradient scrim so text stays sharp.
 - Frosted glass: add `backdrop-filter: blur(22px);` on `main` (Slate composites blurred wallpaper automatically).
 - HTTPS URLs only; never hardcode API keys/secrets.
 - Output each file clearly labeled so the user can save them directly into a `.slate` ZIP archive.

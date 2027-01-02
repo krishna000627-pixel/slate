@@ -56,6 +56,7 @@ object SlateAiSpecGenerator {
             block-open | refresh | play-pause | next | previous | timer-toggle | torch | open-url | text-input:<name> | broadcast:<name>
 
             Design style: Dark OLED (#0B0A10 / #16151E), accent #A78BFA (lavender) or #CCFF3F (lime), crisp rounded geometry.
+            Image backgrounds: You can add rich backgrounds with local `assets/bg.png` (inside ZIP), CSS `background-image: url('{{input.bg_image}}')`, or SVG artwork (`background-size: cover; background-position: center;` + dark overlay scrim for readable text).
             No third-party brand names. Output each file clearly labeled so I can save it as a ${BrandConfig.FILE_EXT} archive.
         """.trimIndent()
     }

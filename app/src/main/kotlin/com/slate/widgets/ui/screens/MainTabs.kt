@@ -30,25 +30,34 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ForkRight
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
@@ -328,10 +337,16 @@ fun HomeScreen(
                     ) {
                         AiBrandStackRow(size = 22.dp, overlap = (-5).dp)
                         Text(
-                            "Free with your own AI or any model ›",
+                            "Free with your own AI or any model",
                             color = SlateColors.TextSecondary,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1
+                        )
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = SlateColors.TextSecondary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     Box(
@@ -521,13 +536,30 @@ fun ExploreScreen(
         item {
             SegmentedPill(
                 options = listOf("Featured", "New", "Favorites"),
+                icons = listOf(Icons.Rounded.Star, Icons.Rounded.ForkRight, Icons.Rounded.Favorite),
                 selectedIndex = feedTab,
                 onSelect = { feedTab = it }
             )
         }
 
         item {
-            FilterChipRow(categories, selectedCategory, onSelect = { selectedCategory = it })
+            FilterChipRow(
+                chips = categories,
+                selected = selectedCategory,
+                onSelect = { selectedCategory = it },
+                chipIcons = { cat ->
+                    when (cat) {
+                        "All" -> Icons.Rounded.GridView
+                        "Battery" -> Icons.Rounded.BatteryChargingFull
+                        "Calendar" -> Icons.Rounded.CalendarMonth
+                        "Weather" -> Icons.Rounded.WbSunny
+                        "Media" -> Icons.Rounded.MusicNote
+                        "Health" -> Icons.Rounded.FitnessCenter
+                        "Clock" -> Icons.Rounded.Schedule
+                        else -> Icons.Rounded.Star
+                    }
+                }
+            )
         }
 
         items(filtered, key = { it.manifest.id }) { widget ->

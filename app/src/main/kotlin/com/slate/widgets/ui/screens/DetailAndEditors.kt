@@ -28,27 +28,44 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Redo
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.AlertDialog
@@ -275,18 +292,36 @@ fun WidgetDetailScreen(
                 }
             }
 
-            // USES chips
+            // USES chips with matching Material vector icons
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("USES", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     widget.manifest.permissions.forEach { perm ->
-                        Box(
+                        val chipIcon = when (perm.lowercase()) {
+                            "time" -> Icons.Rounded.Schedule
+                            "calendar" -> Icons.Rounded.CalendarMonth
+                            "battery" -> Icons.Rounded.BatteryChargingFull
+                            "device", "usage" -> Icons.Rounded.Memory
+                            "weather" -> Icons.Rounded.WbSunny
+                            "network" -> Icons.Rounded.Public
+                            "media" -> Icons.Rounded.MusicNote
+                            "notifications" -> Icons.Rounded.Notifications
+                            "bluetooth" -> Icons.Rounded.Bluetooth
+                            "location" -> Icons.Rounded.LocationOn
+                            "health", "sensors" -> Icons.Rounded.FitnessCenter
+                            "local-state" -> Icons.Rounded.Storage
+                            else -> Icons.Rounded.Tune
+                        }
+                        Row(
                             Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(SlateColors.SurfaceCard)
                                 .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
+                            Icon(chipIcon, contentDescription = null, tint = SlateColors.TextSecondary, modifier = Modifier.size(13.dp))
                             Text(perm.replaceFirstChar { it.uppercaseChar() }, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -503,15 +538,27 @@ fun VisualEditorScreen(
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                listOf("Arrange", "Move", "Preview").forEach { mode ->
+                listOf(
+                    "Arrange" to Icons.Rounded.DashboardCustomize,
+                    "Move" to Icons.Rounded.OpenWith,
+                    "Preview" to Icons.Rounded.Visibility
+                ).forEach { (mode, icon) ->
                     val active = mode == canvasMode
-                    Box(
+                    Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (active) SlateColors.AccentLavender else Color.Transparent)
                             .clickable { canvasMode = mode }
-                            .padding(horizontal = 11.dp, vertical = 5.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
                         Text(
                             mode,
                             color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
@@ -1153,15 +1200,22 @@ fun CodeEditorScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf("HTML", "CSS", "JS").forEach { tab ->
+            listOf(
+                "HTML" to Icons.Rounded.Code,
+                "CSS" to Icons.Rounded.Style,
+                "JS" to Icons.Rounded.DataObject
+            ).forEach { (tab, icon) ->
                 val active = tab == activeTab
-                Box(
+                Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(if (active) SlateColors.AccentLavenderSoft else Color.Transparent)
                         .clickable { activeTab = tab }
-                        .padding(horizontal = 13.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    Icon(icon, contentDescription = null, tint = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary, modifier = Modifier.size(14.dp))
                     Text(tab, color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }

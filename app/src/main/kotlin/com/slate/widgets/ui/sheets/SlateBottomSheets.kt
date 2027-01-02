@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -396,10 +397,14 @@ fun SendToAiSheet(
                     .background(SlateColors.SurfaceCard)
                     .clickable { onDismiss(); onImportTap() }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Got the .slate or .zip file back?", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
-                Text("Import / Paste →", color = SlateColors.AccentLavender, style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Import / Paste", color = SlateColors.AccentLavender, style = MaterialTheme.typography.labelMedium)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = SlateColors.AccentLavender, modifier = Modifier.size(15.dp))
+                }
             }
         }
     }

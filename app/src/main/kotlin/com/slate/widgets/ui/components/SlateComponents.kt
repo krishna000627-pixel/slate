@@ -31,16 +31,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.MotionPhotosAuto
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -151,10 +161,10 @@ fun MotionBadge(text: String = "Motion", outlined: Boolean = true, modifier: Mod
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            imageVector = Icons.Rounded.PlayArrow,
+            imageVector = Icons.Rounded.MotionPhotosAuto,
             contentDescription = null,
             tint = SlateColors.AccentLime,
-            modifier = Modifier.size(12.dp)
+            modifier = Modifier.size(13.dp)
         )
         Text(
             text = text,
@@ -170,6 +180,7 @@ fun SegmentedPill(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    icons: List<ImageVector>? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -190,15 +201,20 @@ fun SegmentedPill(
                 targetValue = if (selected) SlateColors.AccentLavender else SlateColors.TextSecondary,
                 label = "seg_txt"
             )
-            Box(
+            Row(
                 modifier = Modifier
                     .weight(1f)
                     .height(40.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(bgColor)
                     .clickable { onSelect(idx) },
-                contentAlignment = Alignment.Center
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                icons?.getOrNull(idx)?.let { icon ->
+                    Icon(icon, contentDescription = null, tint = txtColor, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(5.dp))
+                }
                 Text(
                     text = label,
                     color = txtColor,
@@ -214,6 +230,7 @@ fun FilterChipRow(
     chips: List<String>,
     selected: String,
     onSelect: (String) -> Unit,
+    chipIcons: ((String) -> ImageVector)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -224,7 +241,8 @@ fun FilterChipRow(
     ) {
         chips.forEach { label ->
             val isSelected = label == selected
-            Box(
+            val contentColor = if (isSelected) SlateColors.OnLavender else SlateColors.TextPrimary
+            Row(
                 modifier = Modifier
                     .height(38.dp)
                     .clip(RoundedCornerShape(999.dp))
@@ -235,12 +253,16 @@ fun FilterChipRow(
                         RoundedCornerShape(999.dp)
                     )
                     .clickable { onSelect(label) }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                chipIcons?.invoke(label)?.let { icon ->
+                    Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(15.dp))
+                }
                 Text(
                     text = label,
-                    color = if (isSelected) SlateColors.OnLavender else SlateColors.TextPrimary,
+                    color = contentColor,
                     style = MaterialTheme.typography.labelLarge
                 )
             }

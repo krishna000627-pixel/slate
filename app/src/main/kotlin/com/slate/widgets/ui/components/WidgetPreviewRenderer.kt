@@ -84,7 +84,7 @@ fun SlateWidgetPreview(
     }
 
     when (widget.manifest.id) {
-        "starter-clock-progress" -> HorizonClockPreview(snapshot, accent, compact, modifier)
+        "starter-clock-progress" -> MintPixelSummaryPreview(snapshot, compact, modifier)
         "starter-battery-ring" -> BatteryRingPreview(snapshot, accent, compact, modifier)
         "starter-weather-aqi" -> WeatherGlassPreview(snapshot, compact, modifier)
         "starter-now-playing" -> WavyMediaPreview(snapshot, accent, compact, modifier)
@@ -101,6 +101,89 @@ fun SlateWidgetPreview(
             )
         } else {
             CustomWidgetCompactCard(widget, accent, modifier)
+        }
+    }
+}
+
+@Composable
+private fun MintPixelSummaryPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Color(0xFF06211B))
+            .border(1.dp, Color(0xFF134E4A), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 6.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
+    ) {
+        // Left mint pixel donut card
+        Column(
+            modifier = Modifier
+                .weight(0.4f)
+                .fillMaxSize()
+                .clip(RoundedCornerShape(if (compact) 9.dp else 14.dp))
+                .background(Color(0xFF5EEAD4))
+                .padding(if (compact) 4.dp else 7.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                repeat(5) {
+                    Box(Modifier.weight(1f).height(if (compact) 2.dp else 3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55052E2B)))
+                }
+            }
+            Canvas(modifier = Modifier.size(if (compact) 26.dp else 44.dp)) {
+                val r = size.minDimension / 2f
+                drawCircle(Color(0xFF1F2937), radius = r)
+                drawCircle(Color(0xFFFCD34D), radius = r * 0.84f)
+                drawArc(Color(0xFFF472B6), startAngle = 180f, sweepAngle = 180f, useCenter = true, topLeft = Offset(r * 0.16f, r * 0.16f), size = Size(r * 1.68f, r * 1.68f))
+                drawCircle(Color(0xFF5EEAD4), radius = r * 0.30f)
+            }
+            Text(
+                snapshot.displayValues["steps"] ?: "8,412",
+                color = Color(0xFF052E2B),
+                fontFamily = SlateMonoFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (compact) 7.sp else 11.sp,
+                maxLines = 1
+            )
+        }
+
+        // Right retro summary metrics
+        Column(
+            modifier = Modifier
+                .weight(0.6f)
+                .fillMaxSize()
+                .padding(vertical = 2.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("SUMMARY", color = Color(0xFF6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+                Text(snapshot.displayValues["day-short"] ?: "SAT", color = Color(0xFF6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(snapshot.displayValues["battery-pct"] ?: "84%", color = Color(0xFF5EEAD4), fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 16.sp)
+                    Text("BATTERY", color = Color(0xAA6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 5.sp else 8.sp)
+                }
+                Column {
+                    Text(snapshot.displayValues["notif-count"] ?: "3", color = Color(0xFFECFDF5), fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 16.sp)
+                    Text("ALERTS", color = Color(0xAA6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 5.sp else 8.sp)
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(snapshot.displayValues["temp"] ?: "27°C", color = Color(0xFF5EEAD4), fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 16.sp)
+                    Text("WEATHER", color = Color(0xAA6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 5.sp else 8.sp)
+                }
+                Column {
+                    Text(snapshot.displayValues["events-today"] ?: "4", color = Color(0xFFECFDF5), fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 16.sp)
+                    Text("EVENTS", color = Color(0xAA6EE7B7), fontFamily = SlateMonoFont, fontSize = if (compact) 5.sp else 8.sp)
+                }
+            }
         }
     }
 }
@@ -322,7 +405,7 @@ private fun WavyMediaPreview(
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    snapshot.displayValues["media-title"] ?: "Midnight Drive",
+                    snapshot.displayValues["media-title"] ?: "Afterglow",
                     color = SlateColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = if (compact) 9.sp else 14.sp,

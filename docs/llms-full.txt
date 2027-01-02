@@ -84,6 +84,7 @@ Only declare permissions the widget actually reads. Unpermitted or unavailable t
 - Must include `container-type: size; min-height: 100%; box-sizing: border-box;` on `main`.
 - Use fluid container query units (`cqmin`) so one layout adapts smoothly across `1x1`–`4x4`.
 - Supports `html.dark` and `html.light`.
+- **Image Backgrounds:** You may style widgets with local `assets/bg.png` bundled in the ZIP, inline SVG artwork, or a configurable `{{input.bg_image}}` input (`type: "image"` or `"url"` in `inputs.json`). Use `background-size: cover; background-position: center;` with a dark readability scrim (`linear-gradient(180deg, rgba(11,10,16,0.25), rgba(11,10,16,0.78))`) so text stays crisp.
 - Include `backdrop-filter: blur(22px);` on `main` to opt into automatic frosted wallpaper blur behind the home screen widget.
 - Theme CSS variables injected automatically:
   - `--accent` (widget accent hex)

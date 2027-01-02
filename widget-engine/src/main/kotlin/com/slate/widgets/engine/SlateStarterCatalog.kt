@@ -14,54 +14,76 @@ import com.slate.widgets.model.SlateWidgetPackage
 object SlateStarterCatalog {
 
     val starters: List<SlateWidgetPackage> = listOf(
-        // 1. Minimal Clock + Day Progress
+        // 1. Mint Pixel Retro Summary (dot-matrix + pixel donut SVG + live stats)
         SlateWidgetPackage(
             manifest = SlateManifest(
                 id = "starter-clock-progress",
-                name = "Horizon Clock",
+                name = "Mint Pixel Summary",
                 author = "Built-in",
                 authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
-                permissions = listOf("time", "local-state"),
+                permissions = listOf("time", "battery", "weather", "notifications", "health"),
                 category = "Clock",
-                description = "Crisp time with a live day-progress bar.",
-                widgetInfo = "Displays local time, date, and a glowing horizon progress bar showing how much of your day has elapsed. Tap the widget to refresh immediately. Works 100% offline.",
+                description = "Retro mint pixel summary with battery, alerts & steps.",
+                widgetInfo = "Retro dot-matrix dashboard pairing a pixel donut step card with live battery, alerts, weather, and event count. Uses rich sample data offline until permissions are granted.",
                 isMotion = false,
-                badges = listOf("Offline", "Fast Path"),
-                accentHex = "#A78BFA"
+                badges = listOf("Retro", "Offline"),
+                accentHex = "#5EEAD4"
             ),
             html = """
-                <main data-slate-action="block-open" class="card">
-                  <div data-slate-block-id="hdr" class="row">
-                    <span class="label">{{date}}</span>
-                    <span class="chip">{{day-progress-pct}}</span>
+                <main data-slate-action="refresh" class="card">
+                  <div class="left">
+                    <div class="top-bar"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <svg viewBox="0 0 12 12" class="donut" shape-rendering="crispEdges">
+                      <rect x="3" y="2" width="6" height="1" fill="#1F2937"/>
+                      <rect x="2" y="3" width="1" height="1" fill="#1F2937"/><rect x="9" y="3" width="1" height="1" fill="#1F2937"/>
+                      <rect x="1" y="4" width="1" height="4" fill="#1F2937"/><rect x="10" y="4" width="1" height="4" fill="#1F2937"/>
+                      <rect x="2" y="8" width="1" height="1" fill="#1F2937"/><rect x="9" y="8" width="1" height="1" fill="#1F2937"/>
+                      <rect x="3" y="9" width="6" height="1" fill="#1F2937"/>
+                      <rect x="3" y="3" width="6" height="3" fill="#F472B6"/>
+                      <rect x="2" y="4" width="8" height="2" fill="#F472B6"/>
+                      <rect x="2" y="6" width="8" height="2" fill="#FCD34D"/>
+                      <rect x="3" y="8" width="6" height="1" fill="#FCD34D"/>
+                      <rect x="5" y="5" width="2" height="2" fill="#5EEAD4"/>
+                    </svg>
+                    <div class="steps-row"><span class="num">{{steps}}</span><span class="lbl">STEPS</span></div>
                   </div>
-                  <div data-slate-block-id="clock" class="time">{{time}}</div>
-                  <div data-slate-block-id="bar" class="track">
-                    <div class="fill"></div>
+                  <div class="right">
+                    <div class="hdr"><span>SUMMARY</span><span>{{day-short}} · {{time}}</span></div>
+                    <div class="grid">
+                      <div><b class="mint">{{battery-pct}}</b><small>BATTERY</small></div>
+                      <div><b>{{notif-count}}</b><small>ALERTS</small></div>
+                      <div><b class="mint">{{temp}}</b><small>WEATHER</small></div>
+                      <div><b>{{events-today}}</b><small>EVENTS</small></div>
+                    </div>
                   </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.card {
-                  container-type: size;
-                  min-height: 100%;
-                  padding: 12cqmin;
-                  border-radius: 18cqmin;
-                  background: #16151E;
-                  color: #F5F4F8;
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: space-between;
-                  border: 1px solid rgba(255,255,255,0.08);
+                  container-type: size; height: 100%; min-height: 100%;
+                  background: #06211B; border-radius: 16cqmin; padding: 7cqmin;
+                  border: 1.5px solid #134E4A; display: flex; gap: 7cqmin;
+                  font-family: ui-monospace, monospace; color: #ECFDF5;
                 }
-                .row { display: flex; justify-content: space-between; align-items: center; }
-                .label { font-size: 9cqmin; color: #A4A1B5; font-weight: 500; }
-                .chip { font-size: 8cqmin; color: #CCFF3F; font-family: monospace; }
-                .time { font-size: 32cqmin; font-weight: 700; letter-spacing: -0.04em; }
-                .track { height: 6cqmin; border-radius: 99px; background: #2B2938; overflow: hidden; }
-                .fill { height: 100%; width: calc(var(--day-progress) * 100%); background: linear-gradient(90deg, #A78BFA, #CCFF3F); border-radius: 99px; }
+                .left {
+                  width: 38%; background: radial-gradient(circle, rgba(6,78,59,0.22) 1px, transparent 1px), #5EEAD4;
+                  background-size: 5px 5px; border-radius: 10cqmin; padding: 6cqmin;
+                  display: flex; flex-direction: column; justify-content: space-between; color: #052E2B;
+                }
+                .top-bar { display: flex; gap: 2px; }
+                .top-bar span { flex: 1; height: 4px; border-radius: 2px; background: rgba(5,46,43,0.32); }
+                .donut { width: 72%; align-self: center; }
+                .steps-row { display: flex; justify-content: space-between; align-items: baseline; }
+                .num { font-size: 10cqmin; font-weight: 800; }
+                .lbl { font-size: 5.5cqmin; font-weight: 700; opacity: 0.78; }
+                .right { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 2cqmin 2cqmin 2cqmin 0; }
+                .hdr { display: flex; justify-content: space-between; font-size: 6cqmin; color: #6EE7B7; letter-spacing: 0.08em; border-bottom: 1px solid rgba(94,234,212,0.2); padding-bottom: 3cqmin; }
+                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6cqmin; }
+                b { display: block; font-size: 13cqmin; color: #ECFDF5; line-height: 1.1; }
+                b.mint { color: #5EEAD4; }
+                small { font-size: 5.5cqmin; color: #6EE7B7; opacity: 0.72; letter-spacing: 0.06em; }
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "18.4k"
@@ -199,7 +221,7 @@ object SlateStarterCatalog {
             followersLabel = "14.8k"
         ),
 
-        // 4. Wavy Now Playing Media Player
+        // 4. Wavy Now Playing Media Player (album art SVG + lime wavy scrubber)
         SlateWidgetPackage(
             manifest = SlateManifest(
                 id = "starter-now-playing",
@@ -210,43 +232,54 @@ object SlateStarterCatalog {
                 supportedSizes = listOf("4x1", "4x2"),
                 permissions = listOf("media", "notifications"),
                 category = "Media",
-                description = "Live track controls with wavy progress accent.",
-                widgetInfo = "Connects to Slate's NotificationListenerService to read song title, artist, and playback state only (never private message text). Includes single-tap previous, play/pause, and next controls.",
+                description = "Expressive wavy scrubber, album art & live controls.",
+                widgetInfo = "Connects to Slate's NotificationListenerService to show track title, artist, and playback controls only (never private message text). Uses rich demo track 'Afterglow — Lumen' until music plays.",
                 isMotion = true,
                 badges = listOf("Motion", "Interactive"),
-                accentHex = "#A78BFA"
+                accentHex = "#CCFF3F"
             ),
             html = """
                 <main data-slate-action="block-open" class="player">
-                  <div class="meta">
-                    <div class="title">{{media-title}}</div>
-                    <div class="artist">{{media-artist}}</div>
+                  <div class="top">
+                    <div class="art">
+                      <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#1C1833"/><circle cx="29" cy="11" r="4" fill="#A78BFA"/><path d="M0 30 Q10 18 22 28 T40 24 V40 H0Z" fill="#46386D"/></svg>
+                    </div>
+                    <div class="meta">
+                      <div class="title">{{media-title}}</div>
+                      <div class="artist">{{media-artist}}</div>
+                    </div>
+                    <button class="play" data-slate-action="play-pause">⏸</button>
                   </div>
-                  <div class="controls">
-                    <button data-slate-action="previous">⏮</button>
-                    <button class="play" data-slate-action="play-pause">⏯</button>
-                    <button data-slate-action="next">⏭</button>
+                  <div class="wave-row">
+                    <svg viewBox="0 0 180 18" class="wave">
+                      <path d="M2 9 Q10 2 18 9 T34 9 T50 9 T66 9 T82 9 T98 9 T114 9" fill="none" stroke="#CCFF3F" stroke-width="3.2" stroke-linecap="round"/>
+                      <line x1="120" y1="9" x2="178" y2="9" stroke="#34304A" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                    <span class="dur">{{media-duration}}</span>
                   </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.player {
-                  container-type: size;
-                  min-height: 100%;
-                  padding: 12cqmin;
-                  border-radius: 18cqmin;
-                  background: linear-gradient(135deg, #271E3E, #16151E);
-                  color: #F5F4F8;
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: space-between;
-                  border: 1px solid rgba(167,139,250,0.22);
+                  container-type: size; height: 100%; min-height: 100%;
+                  padding: 10cqmin; border-radius: 18cqmin;
+                  background: linear-gradient(135deg, #271E3E 0%, #15141E 100%);
+                  color: #F5F4F8; display: flex; flex-direction: column; justify-content: space-between;
+                  border: 1px solid rgba(167,139,250,0.28);
                 }
-                .title { font-size: 13cqmin; font-weight: 700; }
-                .artist { font-size: 9cqmin; color: #A4A1B5; margin-top: 2cqmin; }
-                .controls { display: flex; gap: 6cqmin; align-items: center; }
-                button { border: none; background: #2B2938; color: #F5F4F8; border-radius: 99px; width: 22cqmin; height: 22cqmin; font-size: 10cqmin; }
-                button.play { background: #A78BFA; color: #0E0B1A; }
+                .top { display: flex; align-items: center; gap: 8cqmin; }
+                .art { width: 32cqmin; height: 32cqmin; flex-shrink: 0; border-radius: 8cqmin; overflow: hidden; }
+                .art svg { width: 100%; height: 100%; display: block; }
+                .meta { flex: 1; min-width: 0; }
+                .title { font-size: 13cqmin; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .artist { font-size: 9cqmin; color: #A4A1B5; margin-top: 2px; }
+                button.play {
+                  border: none; background: #A78BFA; color: #0E0B1A;
+                  border-radius: 50%; width: 26cqmin; height: 26cqmin; font-size: 10cqmin; font-weight: 700; flex-shrink: 0;
+                }
+                .wave-row { display: flex; align-items: center; gap: 6cqmin; }
+                .wave { flex: 1; height: 18px; }
+                .dur { font-size: 7.5cqmin; color: #A4A1B5; font-family: monospace; }
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "21.0k"

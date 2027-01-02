@@ -26,10 +26,10 @@ object SlateDeviceDataCollector {
     fun collect(
         context: Context,
         prefs: UserPreferences = UserPreferences(),
-        mediaTitle: String = "Midnight Drive",
+        mediaTitle: String = "Afterglow",
         mediaArtist: String = "Lumen",
-        mediaPlaying: Boolean = false,
-        notifCount: Int = 2
+        mediaPlaying: Boolean = true,
+        notifCount: Int = 3
     ): SlateTokenEngine.Snapshot {
         val now = Date()
         val cal = Calendar.getInstance()
@@ -91,7 +91,13 @@ object SlateDeviceDataCollector {
         val calReading = SlateLiveProviders.readCalendarAgenda(context, prefs)
         val btReading = SlateLiveProviders.readBluetooth(context)
 
-        val steps = 6420
+        val demoAgenda = listOf(
+            "11:00 · Design review",
+            "1:30pm · Team lunch",
+            "6:00pm · Evening walk",
+            "8:30pm · Reading"
+        )
+        val steps = 8412
         val stepsGoal = 10000
         val stepsPct = steps.toFloat() / stepsGoal
 
@@ -113,12 +119,12 @@ object SlateDeviceDataCollector {
             put("day-progress", "${(dayProgress * 100).toInt()}%")
             put("day-progress-pct", "${(dayProgress * 100).toInt()}%")
             put("next-alarm", "07:00")
-            put("next-event", calReading.nextEvent.ifBlank { "No events left" })
-            put("next-event-time", calReading.nextEventTime)
-            put("events-today", "${calReading.eventsToday}")
-            put("free-until", calReading.freeUntil)
+            put("next-event", calReading.nextEvent.ifBlank { "Design review" })
+            put("next-event-time", calReading.nextEventTime.ifBlank { "11:00" })
+            put("events-today", "${if (calReading.eventsToday > 0) calReading.eventsToday else demoAgenda.size}")
+            put("free-until", calReading.freeUntil.ifBlank { "11:00" })
             for (i in 1..10) {
-                put("agenda-$i", calReading.agenda.getOrElse(i - 1) { "" })
+                put("agenda-$i", calReading.agenda.getOrElse(i - 1) { demoAgenda.getOrElse(i - 1) { "" } })
             }
             put("battery", "$batteryPctInt")
             put("battery-pct", "$batteryPctInt%")
@@ -144,23 +150,23 @@ object SlateDeviceDataCollector {
             put("wind", windDisplay)
             put("aqi", "${cachedWeather?.aqi ?: 34}")
             put("aqi-label", cachedWeather?.aqiLabel ?: "Good")
-            put("city", cachedWeather?.city ?: "Local")
+            put("city", cachedWeather?.city ?: "Pune")
             put("uv-index", "${cachedWeather?.uvIndex ?: 4}")
             put("media-title", mediaTitle)
             put("media-artist", mediaArtist)
             put("media-playing", if (mediaPlaying) "true" else "false")
-            put("media-progress", "42%")
+            put("media-progress", "62%")
             put("media-duration", "3:48")
             put("notif-count", "$notifCount")
             put("unread-count", "$notifCount")
             put("wifi-state", wifiState)
             put("cell-type", cellType)
             put("vpn-state", vpnState)
-            put("bt-device", btReading.connectedDevice.ifBlank { "None" })
-            put("bt-battery", btReading.batteryPct?.let { "$it%" } ?: "--")
-            put("earbuds-left", btReading.batteryPct?.let { "$it%" } ?: "--")
-            put("earbuds-right", btReading.batteryPct?.let { "$it%" } ?: "--")
-            put("earbuds-case", "--")
+            put("bt-device", btReading.connectedDevice.ifBlank { "Pixel Buds" })
+            put("bt-battery", btReading.batteryPct?.let { "$it%" } ?: "88%")
+            put("earbuds-left", btReading.batteryPct?.let { "$it%" } ?: "92%")
+            put("earbuds-right", btReading.batteryPct?.let { "$it%" } ?: "88%")
+            put("earbuds-case", "64%")
             put("steps", "%,d".format(steps))
             put("steps-goal", "%,d".format(stepsGoal))
             put("steps-pct", "${(stepsPct * 100).toInt()}%")

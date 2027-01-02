@@ -44,14 +44,17 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
@@ -678,9 +681,14 @@ private fun FourWaysTourStep(onContinue: () -> Unit) {
                 }
             }
 
-            // 4-tab switcher
+            // 4-tab switcher with icons
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("Make", "Blocks", "Code", "Ask AI").forEachIndexed { idx, label ->
+                listOf(
+                    "Make" to Icons.Rounded.AutoAwesome,
+                    "Blocks" to Icons.Rounded.GridView,
+                    "Code" to Icons.Rounded.Code,
+                    "Ask AI" to Icons.Rounded.ChatBubbleOutline
+                ).forEachIndexed { idx, (label, icon) ->
                     val active = idx == mode
                     Column(
                         modifier = Modifier
@@ -696,7 +704,15 @@ private fun FourWaysTourStep(onContinue: () -> Unit) {
                                 .height(2.dp)
                                 .background(if (active) SlateColors.TextPrimary else Color.Transparent)
                         )
-                        Text(label, color = if (active) SlateColors.TextPrimary else SlateColors.TextMuted, style = MaterialTheme.typography.labelMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                tint = if (active) SlateColors.AccentLavender else SlateColors.TextMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(label, color = if (active) SlateColors.TextPrimary else SlateColors.TextMuted, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
@@ -877,13 +893,13 @@ private fun UnitsRegionStep(
                     .background(SlateColors.SurfaceCard)
                     .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
             ) {
-                UnitToggleRow("Temperature", listOf("°C", "°F"), tempUnit, onChangeTemp)
+                UnitToggleRow(Icons.Rounded.DeviceThermostat, "Temperature", listOf("°C", "°F"), tempUnit, onChangeTemp)
                 HorizontalDivider(color = SlateColors.BorderSubtle)
-                UnitToggleRow("Time", listOf("12h", "24h"), timeFormat, onChangeTime)
+                UnitToggleRow(Icons.Rounded.Schedule, "Time", listOf("12h", "24h"), timeFormat, onChangeTime)
                 HorizontalDivider(color = SlateColors.BorderSubtle)
-                UnitToggleRow("Week starts", listOf("Mon", "Sun", "Sat"), weekStarts, onChangeWeek)
+                UnitToggleRow(Icons.Rounded.CalendarMonth, "Week starts", listOf("Mon", "Sun", "Sat"), weekStarts, onChangeWeek)
                 HorizontalDivider(color = SlateColors.BorderSubtle)
-                UnitToggleRow("Distance", listOf("km", "mi"), distanceUnit, onChangeDistance)
+                UnitToggleRow(Icons.Rounded.DirectionsWalk, "Distance", listOf("km", "mi"), distanceUnit, onChangeDistance)
             }
         }
         PrimaryCtaButton("Continue", onClick = onContinue)
@@ -891,7 +907,7 @@ private fun UnitsRegionStep(
 }
 
 @Composable
-private fun UnitToggleRow(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+private fun UnitToggleRow(icon: ImageVector, label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -899,7 +915,10 @@ private fun UnitToggleRow(label: String, options: List<String>, selected: String
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, contentDescription = null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
+            Text(label, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+        }
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
@@ -1097,19 +1116,27 @@ private fun SmartPermissionsStep(selectedInterests: Set<String>, onContinue: () 
             }
 
             if (otherCards.isNotEmpty()) {
-                Box(
+                Row(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .clip(RoundedCornerShape(999.dp))
                         .background(SlateColors.SurfaceCard)
                         .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
                         .clickable { showOther = !showOther }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        if (showOther) "Hide optional ⌃" else "Other (${otherCards.size}) ⌄",
+                        if (showOther) "Hide optional" else "Other (${otherCards.size})",
                         color = SlateColors.TextSecondary,
                         style = MaterialTheme.typography.labelMedium
+                    )
+                    Icon(
+                        if (showOther) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = SlateColors.TextSecondary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 if (showOther) {
