@@ -1,6 +1,7 @@
 package com.slate.widgets.ui.screens
 
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,6 +93,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -622,29 +625,51 @@ fun CollectionsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var sortMode by remember { mutableStateOf("Featured") }
     var selectedTag by remember { mutableStateOf("All") }
 
-    val tags = remember(collections) {
-        val dynamic = collections.flatMap { it.tags }.distinct().sorted()
-        listOf("All") + dynamic.take(6)
+    // Auto-generated "Your Created" collection so new self-made/remixed widgets are always easy to spot
+    val userWidgets = remember(widgets) {
+        widgets.filter { !it.manifest.id.startsWith("starter-") }
+    }
+    val allCollections = remember(collections, userWidgets) {
+        if (userWidgets.isNotEmpty()) {
+            val createdPack = SlateCollection(
+                id = "col-your-created",
+                title = "Your Created",
+                description = "All widgets you built, imported, or remixed in Slate.",
+                creatorName = "You",
+                creatorHandle = "",
+                accentHex = "#C4F169",
+                backdropStartHex = "#2A3622",
+                backdropMidHex = "#1B232B",
+                backdropEndHex = "#2B324C",
+                tags = listOf("Mine", "Custom"),
+                featuredHeroIds = userWidgets.take(3).map { it.manifest.id },
+                widgetIds = userWidgets.map { it.manifest.id },
+                isUserCreated = true
+            )
+            listOf(createdPack) + collections
+        } else {
+            collections
+        }
     }
 
-    val displayed = remember(collections, query, sortMode, selectedTag) {
-        collections.filter { col ->
+    val tags = remember(allCollections) {
+        val dynamic = allCollections.flatMap { it.tags }.distinct().sorted()
+        (listOf("All", "Mine") + dynamic.filter { it != "Mine" }).take(8)
+    }
+
+    val displayed = remember(allCollections, query, selectedTag) {
+        allCollections.filter { col ->
             val qOk = query.isBlank() || col.title.contains(query, ignoreCase = true) ||
                 col.description.contains(query, ignoreCase = true) ||
                 col.tags.any { it.contains(query, ignoreCase = true) }
-            val tagOk = selectedTag == "All" || col.tags.any { it.equals(selectedTag, ignoreCase = true) }
-            val mineOk = sortMode != "Mine" || col.isUserCreated
-            qOk && tagOk && mineOk
-        }.let { list ->
-            when (sortMode) {
-                "Most widgets" -> list.sortedByDescending { it.widgetIds.size }
-                "A–Z" -> list.sortedBy { it.title.lowercase() }
-                "Mine" -> list.sortedBy { it.title.lowercase() }
-                else -> list
+            val tagOk = when (selectedTag) {
+                "All" -> true
+                "Mine" -> col.isUserCreated
+                else -> col.tags.any { it.equals(selectedTag, ignoreCase = true) }
             }
+            qOk && tagOk
         }
     }
 
@@ -662,7 +687,7 @@ fun CollectionsScreen(
         ) {
             Column {
                 Text("Collections", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
-                Text("${displayed.size} curated packs", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("${displayed.size} packs · ${userWidgets.size} yours", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
@@ -699,34 +724,7 @@ fun CollectionsScreen(
             )
         }
 
-        // Sort pills row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf("Featured", "Most widgets", "A–Z", "Mine").forEach { mode ->
-                val active = mode == sortMode
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (active) SlateColors.AccentLime else SlateColors.SurfaceCard)
-                        .border(1.dp, if (active) SlateColors.AccentLime else SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
-                        .clickable { sortMode = mode }
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        mode,
-                        color = if (active) SlateColors.OnLavender else SlateColors.TextPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-
-        // Tag filter row
+        // Single clean chip row (lower style)
         FilterChipRow(
             chips = tags,
             selected = selectedTag,
@@ -747,7 +745,7 @@ fun CollectionsScreen(
                 Icon(Icons.Rounded.Layers, null, tint = SlateColors.TextMuted, modifier = Modifier.size(28.dp))
                 Text("No collections match", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (sortMode == "Mine") "Tap + to create your own personal collection." else "Try clearing filters or search.",
+                    if (selectedTag == "Mine") "Create, remix, or import a widget to see it in Your Created." else "Try clearing filters or search.",
                     color = SlateColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
@@ -952,24 +950,42 @@ fun CollectionDetailScreen(
             }
         }
 
-        item {
-            Text(
-                "WIDGETS",
-                color = SlateColors.TextMuted,
-                style = MaterialTheme.typography.labelSmall,
-                letterSpacing = 1.2.sp,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
-        }
-
-        items(colWidgets, key = { it.manifest.id }) { widget ->
-            WidgetShowcaseCard(
-                widget = widget,
-                snapshot = snapshot,
-                showCreatorFooter = false,
-                onClick = { onOpenWidget(widget.manifest.id) },
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
+        // Categorized widget sections inside each collection
+        val groupedByCategory = colWidgets.groupBy { it.manifest.category.ifBlank { "Utilities" } }
+            .toSortedMap()
+        groupedByCategory.forEach { (cat, catWidgets) ->
+            item(key = "hdr-$cat") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        cat.uppercase(),
+                        color = SlateColors.AccentLavender,
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "${catWidgets.size}",
+                        color = SlateColors.TextMuted,
+                        fontFamily = SlateMonoFont,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+            items(catWidgets, key = { it.manifest.id }) { widget ->
+                WidgetShowcaseCard(
+                    widget = widget,
+                    snapshot = snapshot,
+                    showCreatorFooter = false,
+                    onClick = { onOpenWidget(widget.manifest.id) },
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
         }
     }
 
@@ -999,6 +1015,7 @@ fun CollectionDetailScreen(
 fun ProfileScreen(
     displayName: String,
     userHandle: String,
+    creatorBio: String,
     darkMode: Boolean,
     tempUnit: String,
     timeFormat: String,
@@ -1010,7 +1027,7 @@ fun ProfileScreen(
     collectionCount: Int,
     remixCount: Int,
     liveCount: Int,
-    onUpdateProfile: (String, String) -> Unit,
+    onUpdateProfile: (String, String, String) -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onUpdateUnits: (String, String, String, String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -1018,13 +1035,6 @@ fun ProfileScreen(
     onImportBackup: () -> Unit
 ) {
     var showEditProfile by remember { mutableStateOf(false) }
-    val initials = remember(displayName) {
-        displayName.trim().split(Regex("\\s+"))
-            .filter { it.isNotBlank() }
-            .take(2)
-            .joinToString("") { it.first().uppercaseChar().toString() }
-            .ifBlank { "SC" }
-    }
 
     Column(
         modifier = Modifier
@@ -1072,25 +1082,24 @@ fun ProfileScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(58.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.sweepGradient(
                                 listOf(SlateColors.AccentLavender, SlateColors.AccentLime, SlateColors.AccentSky, SlateColors.AccentLavender)
                             )
                         )
-                        .padding(2.dp),
+                        .padding(2.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = com.slate.widgets.R.drawable.avatar_anime_creator),
+                        contentDescription = displayName,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
-                            .background(Color(0xFF1E2430)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(initials, color = SlateColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    }
+                    )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(displayName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge, maxLines = 1)
@@ -1202,7 +1211,35 @@ fun ProfileScreen(
             }
         }
 
-        // AI Provider & Privacy Vault Row
+        // About Creator card (replaces redundant Settings rows)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("ABOUT CREATOR", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                Text(
+                    "Edit",
+                    color = SlateColors.AccentLavender,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { showEditProfile = true }
+                )
+            }
+            Text(creatorBio, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Slate Personal Studio · Local-first · Zero login · Zero paywall",
+                color = SlateColors.TextMuted,
+                fontSize = 11.sp
+            )
+        }
+
+        // Single dedicated AI Provider & Keystore Vault entry
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1213,14 +1250,7 @@ fun ProfileScreen(
             AccountActionRow(
                 icon = Icons.Rounded.AutoAwesome,
                 title = "AI Provider · ${aiProvider.replaceFirstChar { it.uppercaseChar() }}",
-                subtitle = if (hasAiKey) "API key saved encrypted in Keystore" else "Free prompt link mode · Add optional key",
-                onClick = onOpenSettings
-            )
-            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.55f)))
-            AccountActionRow(
-                icon = Icons.Rounded.Lock,
-                title = "Privacy & Keystore Vault",
-                subtitle = "100% local · Zero login · Zero paywall",
+                subtitle = if (hasAiKey) "API key saved encrypted in Keystore" else "Full spec prompt mode · Add optional key",
                 onClick = onOpenSettings
             )
         }
@@ -1230,10 +1260,11 @@ fun ProfileScreen(
     if (showEditProfile) {
         var nameInput by remember { mutableStateOf(displayName) }
         var handleInput by remember { mutableStateOf(userHandle.removePrefix("@")) }
+        var bioInput by remember { mutableStateOf(creatorBio) }
         AlertDialog(
             onDismissRequest = { showEditProfile = false },
             containerColor = SlateColors.SurfaceSheet,
-            title = { Text("Edit local profile", color = SlateColors.TextPrimary) },
+            title = { Text("Edit creator profile", color = SlateColors.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -1251,12 +1282,19 @@ fun ProfileScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = bioInput,
+                        onValueChange = { bioInput = it },
+                        label = { Text("About / Bio") },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onUpdateProfile(nameInput, handleInput)
+                        onUpdateProfile(nameInput, handleInput, bioInput)
                         showEditProfile = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)

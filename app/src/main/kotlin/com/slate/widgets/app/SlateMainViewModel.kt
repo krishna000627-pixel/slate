@@ -121,7 +121,13 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 "starter-finance-tracker",
                 "starter-retro-crt",
                 "starter-quick-note",
-                "starter-connectivity-hub"
+                "starter-connectivity-hub",
+                "starter-quote-clock",
+                "starter-m3-temp-pill",
+                "starter-thermostat-arc",
+                "starter-editorial-clock",
+                "starter-nothing-weather",
+                "starter-bento-command"
             )
             SlateStarterCatalog.starters.forEach { starter ->
                 val existing = existingById[starter.manifest.id]
@@ -514,9 +520,9 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
         viewModelScope.launch { prefsStore.setDarkMode(dark) }
     }
 
-    fun updateProfile(name: String, handle: String) {
+    fun updateProfile(name: String, handle: String, bio: String = "") {
         viewModelScope.launch {
-            prefsStore.updateProfile(name, handle)
+            prefsStore.updateProfile(name, handle, bio)
             showMessage("Profile saved locally")
         }
     }

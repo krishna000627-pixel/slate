@@ -50,3 +50,12 @@ Before outputting the archive, verify programmatically:
 6. If you cannot create or zip files, output each file cleanly labeled and use inline `<svg>` for the background.
 
 Full reference: https://krishna000627-pixel.github.io/slate/llms-full.txt
+
+## 7. KWGT-Caliber Style Blueprints (Optional Inspiration)
+- **Quote Clock (Editorial Serif):** Weave live `{{time}}` inside a calm poetic serif sentence (`Georgia, 'Noto Serif', serif`), with italic accent time + `SLATE`/`PAPER` surface toggle.
+- **Editorial Split Clock:** Oversized stacked `{{hour}}` (900 weight) over `{{minute}}` (300 weight, accent) with a slim vertical date + battery rail.
+- **M3 Expressive Temp Pill:** Soft sky→lavender rounded pill card (`border-radius: 28px`) with white inner temp badge + inline `{{weather-icon}}` SVG + dark pill UV/humidity tags.
+- **Thermostat Arc Gauge:** Curved cool→warm SVG arc (`#60A5FA → #C4F169 → #FB923C`) framing monospace `{{temp}}`, `{{city}}`, `HUM`, and `AQI`.
+- **Nothing Dot Glass:** Subtle dot-matrix radial pattern over frosted charcoal slate, crisp monospace numerals, single `#FF3B30` crimson status dot.
+- **Bento Command Bar (`4x2`):** Oversized clock + next event header over a 4-tile grid (`TEMP`, `BAT`, `NET`, `ALERTS`).
+- **Font Pairing Options:** Modern Sans (`system-ui`), Mono Tech (`ui-monospace`), Editorial Serif (`Georgia`), Rounded Soft (`ui-rounded`), or Pixel Retro (`Courier New`).

@@ -28,6 +28,7 @@ class SlatePreferencesStore(private val context: Context) {
         val AI_BASE_URL = stringPreferencesKey("ai_base_url")
         val DISPLAY_NAME = stringPreferencesKey("display_name")
         val USER_HANDLE = stringPreferencesKey("user_handle")
+        val CREATOR_BIO = stringPreferencesKey("creator_bio")
     }
 
     val preferences: Flow<UserPreferences> = context.slateDataStore.data.map { p ->
@@ -44,7 +45,8 @@ class SlatePreferencesStore(private val context: Context) {
             aiModel = p[Keys.AI_MODEL] ?: "gemini-2.0-flash",
             aiBaseUrl = p[Keys.AI_BASE_URL] ?: "",
             displayName = p[Keys.DISPLAY_NAME] ?: "Slate Creator",
-            userHandle = p[Keys.USER_HANDLE] ?: "@creator"
+            userHandle = p[Keys.USER_HANDLE] ?: "@creator",
+            creatorBio = p[Keys.CREATOR_BIO] ?: "Crafting custom LCD-tuned Android widgets with Slate."
         )
     }
 
@@ -81,11 +83,14 @@ class SlatePreferencesStore(private val context: Context) {
         }
     }
 
-    suspend fun updateProfile(displayName: String, userHandle: String) {
+    suspend fun updateProfile(displayName: String, userHandle: String, creatorBio: String = "") {
         context.slateDataStore.edit {
             it[Keys.DISPLAY_NAME] = displayName.trim().ifBlank { "Slate Creator" }
             val cleanHandle = userHandle.trim().removePrefix("@").ifBlank { "creator" }
             it[Keys.USER_HANDLE] = "@$cleanHandle"
+            if (creatorBio.isNotBlank()) {
+                it[Keys.CREATOR_BIO] = creatorBio.trim()
+            }
         }
     }
 }

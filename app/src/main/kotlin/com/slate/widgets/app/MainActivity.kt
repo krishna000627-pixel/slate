@@ -329,6 +329,7 @@ private fun SlateAppRoot(
                     MainRoute.Profile -> ProfileScreen(
                         displayName = prefs.displayName,
                         userHandle = prefs.userHandle,
+                        creatorBio = prefs.creatorBio,
                         darkMode = prefs.darkMode,
                         tempUnit = prefs.tempUnit,
                         timeFormat = prefs.timeFormat,
@@ -349,7 +350,26 @@ private fun SlateAppRoot(
                     )
 
                     is MainRoute.CollectionDetail -> {
-                        val col = vm.getCollection(r.collectionId) ?: collections.first()
+                        val col = if (r.collectionId == "col-your-created") {
+                            val mine = widgets.filter { !it.manifest.id.startsWith("starter-") }
+                            com.slate.widgets.model.SlateCollection(
+                                id = "col-your-created",
+                                title = "Your Created",
+                                description = "All widgets you built, imported, or remixed in Slate.",
+                                creatorName = prefs.displayName,
+                                creatorHandle = prefs.userHandle,
+                                accentHex = "#C4F169",
+                                backdropStartHex = "#2A3622",
+                                backdropMidHex = "#1B232B",
+                                backdropEndHex = "#2B324C",
+                                tags = listOf("Mine", "Custom"),
+                                featuredHeroIds = mine.take(3).map { it.manifest.id },
+                                widgetIds = mine.map { it.manifest.id },
+                                isUserCreated = false
+                            )
+                        } else {
+                            vm.getCollection(r.collectionId) ?: collections.first()
+                        }
                         CollectionDetailScreen(
                             collection = col,
                             widgets = widgets,
@@ -492,6 +512,11 @@ private fun SlateAppRoot(
                     val created = vm.createMutatedRemix(target, mutated)
                     remixTargetWidget = null
                     navigateTo(MainRoute.VisualEditor(created.manifest.id))
+                },
+                onSaveOnly = { mutated ->
+                    val created = vm.createMutatedRemix(target, mutated)
+                    remixTargetWidget = null
+                    navigateTo(MainRoute.WidgetDetail(created.manifest.id))
                 },
                 onSendToAi = { remixPrompt ->
                     remixTargetWidget = null

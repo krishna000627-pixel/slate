@@ -23,7 +23,7 @@ object SlateStarterCatalog {
                 authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
-                permissions = listOf("time", "battery", "weather", "notifications", "health"),
+                permissions = listOf("time", "battery", "weather", "notifications", "health", "calendar"),
                 category = "Clock",
                 description = "Retro mint pixel summary with battery, alerts & steps.",
                 widgetInfo = "Retro dot-matrix dashboard pairing a pixel donut step card with live battery, alerts, weather, and event count. Uses rich sample data offline until permissions are granted.",
@@ -1075,6 +1075,372 @@ object SlateStarterCatalog {
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "12.4k"
+        ),
+
+        // 13. Quote Clock (Editorial Serif weaving live time into a calm poetic line)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-quote-clock",
+                name = "Quote Clock",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("time", "local-state"),
+                category = "Clock",
+                description = "Editorial serif clock weaving live time inside a calm quote.",
+                widgetInfo = "KWGT-caliber literary clock where the live time sits naturally inside a serif sentence. Tap the pill to switch between Slate Glass and warm Paper.",
+                isMotion = false,
+                badges = listOf("Editorial", "Serif"),
+                accentHex = "#C4F169"
+            ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("mood", "Quote Mood", InputType.select, "focus", options = listOf("focus", "calm", "bold"), description = "Changes the poetic line around the time."),
+                    SlateInputDefinition("paper", "Surface", InputType.select, "dark", options = listOf("dark", "paper"), description = "Tap pill on widget to toggle.")
+                )
+            ),
+            inputValues = mapOf("mood" to "focus", "paper" to "dark"),
+            html = """
+                <main id="qcRoot" class="qc">
+                  <div class="qc-top">
+                    <span class="qc-kicker">{{day}} · {{month-short}}</span>
+                    <button id="qcBtn" type="button" class="qc-pill">PAPER</button>
+                  </div>
+                  <div id="qcText" class="qc-line">It’s <em>{{time}}</em> — a quiet hour to build something lasting.</div>
+                  <div class="qc-foot"><span>{{weather-condition}}</span><span>{{date}}</span></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.qc {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(145deg, rgba(32,37,49,0.92), rgba(20,23,31,0.96));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; padding: 14px 16px;
+                  color: #F0F4F8; display: flex; flex-direction: column; justify-content: space-between;
+                  font-family: Georgia, 'Noto Serif', serif;
+                }
+                main.qc.paper {
+                  background: linear-gradient(145deg, #FBF8F1, #F1EAE0);
+                  color: #1D1A16; border-color: rgba(29,26,22,0.12);
+                }
+                .qc-top { display: flex; justify-content: space-between; align-items: center; font-family: system-ui, sans-serif; }
+                .qc-kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65; }
+                .qc-pill {
+                  border: 1px solid rgba(196,241,105,0.45); background: rgba(196,241,105,0.15); color: #C4F169;
+                  border-radius: 99px; padding: 3px 9px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
+                }
+                main.qc.paper .qc-pill { color: #3F6212; border-color: rgba(63,98,18,0.3); background: rgba(63,98,18,0.08); }
+                .qc-line { font-size: clamp(16px, 14cqmin, 24px); line-height: 1.28; font-weight: 500; letter-spacing: -0.01em; }
+                .qc-line em { font-style: italic; font-weight: 700; color: var(--accent, #C4F169); }
+                main.qc.paper .qc-line em { color: #3F6212; }
+                .qc-foot { display: flex; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 9.5px; opacity: 0.58; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var paper = window.slate.getInput("paper", "dark") === "paper";
+                  var mood = window.slate.getInput("mood", "focus");
+                  var root = document.getElementById("qcRoot");
+                  var btn = document.getElementById("qcBtn");
+                  var txt = document.getElementById("qcText");
+                  var lines = {
+                    focus: "It’s <em>{{time}}</em> — a quiet hour to build something lasting.",
+                    calm: "Pause at <em>{{time}}</em>. Breathe deep, keep moving gently.",
+                    bold: "It’s <em>{{time}}</em>. Ship the work you came here to do."
+                  };
+                  if (txt && lines[mood]) txt.innerHTML = lines[mood];
+                  function paint() {
+                    if (root) root.className = "qc" + (paper ? " paper" : "");
+                    if (btn) btn.textContent = paper ? "SLATE" : "PAPER";
+                  }
+                  paint();
+                  if (btn) btn.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    paper = !paper;
+                    paint();
+                    window.slate.setInput("paper", paper ? "paper" : "dark");
+                  };
+                })();
+            """.trimIndent(),
+            primaryInputKey = "mood",
+            verifiedCreator = true,
+            followersLabel = "22.6k"
+        ),
+
+        // 14. Material 3 Expressive Temp Pill
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-m3-temp-pill",
+                name = "M3 Expressive Temp",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("weather", "location", "network"),
+                category = "Weather",
+                description = "Oversized Material 3 pastel pill weather with inline SVG icon.",
+                widgetInfo = "Playful expressive Material 3 pill layout pairing crisp sky/lavender tonal cards with real Open-Meteo temperature, UV, and humidity.",
+                isMotion = false,
+                badges = listOf("Material 3", "Weather"),
+                accentHex = "#60A5FA"
+            ),
+            html = """
+                <main data-slate-action="refresh" class="m3t">
+                  <div class="m3t-hero">
+                    <img src="{{weather-icon}}" class="m3t-ico" alt=""/>
+                    <div class="m3t-temp">{{temp}}</div>
+                  </div>
+                  <div class="m3t-side">
+                    <div class="m3t-city">{{city}}</div>
+                    <div class="m3t-cond">{{weather-condition}}</div>
+                    <div class="m3t-pills">
+                      <span>UV {{uv-index}}</span>
+                      <span>{{humidity}}</span>
+                    </div>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.m3t {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 100%);
+                  border-radius: 28px; padding: 12px 16px; color: #172554;
+                  border: 1px solid rgba(255,255,255,0.65);
+                  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                }
+                .m3t-hero {
+                  display: flex; align-items: center; gap: 8px;
+                  background: rgba(255,255,255,0.65); border-radius: 999px;
+                  padding: 10px 16px; flex-shrink: 0;
+                }
+                .m3t-ico { width: 34px; height: 34px; }
+                .m3t-temp { font-size: clamp(24px, 28cqmin, 38px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+                .m3t-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+                .m3t-city { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+                .m3t-cond { font-size: 11px; color: #334155; font-weight: 600; }
+                .m3t-pills { display: flex; gap: 5px; margin-top: 2px; }
+                .m3t-pills span { font-size: 9.5px; font-weight: 800; background: #1E3A8A; color: #EFF6FF; padding: 3px 8px; border-radius: 99px; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "19.5k"
+        ),
+
+        // 15. Thermostat Arc Gauge
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-thermostat-arc",
+                name = "Thermo Arc Gauge",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "2x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("weather", "location", "network"),
+                category = "Weather",
+                description = "Sleek curved cool-to-warm thermostat dial with live AQI.",
+                widgetInfo = "Precision SVG thermal arc dial mapping outdoor temperature smoothly from cool sky blue to warm amber.",
+                isMotion = false,
+                badges = listOf("Gauge", "Sleek"),
+                accentHex = "#FB923C"
+            ),
+            html = """
+                <main data-slate-action="refresh" class="th">
+                  <svg viewBox="0 0 120 82" class="th-svg">
+                    <defs>
+                      <linearGradient id="thGrad" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#60A5FA"/>
+                        <stop offset="50%" stop-color="#C4F169"/>
+                        <stop offset="100%" stop-color="#FB923C"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M16 70 A 48 48 0 1 1 104 70" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10" stroke-linecap="round"/>
+                    <path d="M16 70 A 48 48 0 1 1 92 34" fill="none" stroke="url(#thGrad)" stroke-width="10" stroke-linecap="round"/>
+                  </svg>
+                  <div class="th-center">
+                    <div class="th-temp">{{temp}}</div>
+                    <div class="th-lbl">{{city}}</div>
+                  </div>
+                  <div class="th-foot"><span>HUM {{humidity}}</span><span>AQI {{aqi}}</span></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.th {
+                  container-type: size; height: 100%; width: 100%; position: relative;
+                  background: linear-gradient(155deg, rgba(30,36,48,0.92), rgba(18,22,30,0.96));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.16); border-radius: 22px; padding: 10px 12px;
+                  color: #F0F4F8; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+                }
+                .th-svg { width: 88%; max-width: 150px; height: auto; }
+                .th-center { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -44%); text-align: center; }
+                .th-temp { font-size: clamp(20px, 24cqmin, 32px); font-weight: 800; line-height: 1; font-family: ui-monospace, monospace; }
+                .th-lbl { font-size: 9px; color: #9FB0C7; margin-top: 2px; letter-spacing: 0.08em; text-transform: uppercase; }
+                .th-foot { width: 100%; display: flex; justify-content: space-between; font-size: 8.5px; color: #9FB0C7; font-family: ui-monospace, monospace; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "15.2k"
+        ),
+
+        // 16. Editorial Split Clock (KWGT-caliber stacked typography)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-editorial-clock",
+                name = "Editorial Split Clock",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "2x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("time", "battery"),
+                category = "Clock",
+                description = "Oversized stacked hour/minute typography with date rail.",
+                widgetInfo = "Bold magazine-inspired split clock pairing crisp stacked numerals with a slim vertical date and battery rail.",
+                isMotion = false,
+                badges = listOf("KWGT Style", "Bold"),
+                accentHex = "#9C8CFF"
+            ),
+            html = """
+                <main data-slate-action="refresh" class="ec">
+                  <div class="ec-left">
+                    <div class="ec-hr">{{hour}}</div>
+                    <div class="ec-min">{{minute}}</div>
+                  </div>
+                  <div class="ec-rail">
+                    <span class="ec-day">{{day-short}}</span>
+                    <span class="ec-dt">{{date}}</span>
+                    <div class="ec-bar"><div class="ec-fill"></div></div>
+                    <span class="ec-bat">{{battery-pct}}</span>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.ec {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(155deg, rgba(31,36,48,0.94), rgba(18,21,28,0.98));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.18); border-radius: 22px; padding: 12px 14px;
+                  color: #F0F4F8; display: flex; align-items: stretch; justify-content: space-between; gap: 10px;
+                }
+                .ec-left { display: flex; flex-direction: column; justify-content: center; line-height: 0.84; flex: 1; min-width: 0; }
+                .ec-hr { font-size: clamp(34px, 42cqmin, 66px); font-weight: 900; letter-spacing: -0.05em; color: #F0F4F8; }
+                .ec-min { font-size: clamp(34px, 42cqmin, 66px); font-weight: 300; letter-spacing: -0.05em; color: var(--accent, #9C8CFF); }
+                .ec-rail { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; text-align: right; font-family: ui-monospace, monospace; }
+                .ec-day { font-size: 10px; font-weight: 800; color: var(--accent, #9C8CFF); letter-spacing: 0.14em; text-transform: uppercase; }
+                .ec-dt { font-size: 9px; color: #9FB0C7; }
+                .ec-bar { width: 4px; flex: 1; margin: 6px 0; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; display: flex; align-items: flex-end; }
+                .ec-fill { width: 100%; height: calc(clamp(0.08, var(--battery, 0.72), 1) * 100%); background: #C4F169; border-radius: 99px; }
+                .ec-bat { font-size: 9.5px; font-weight: 800; color: #C4F169; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "27.1k"
+        ),
+
+        // 17. Nothing Dot Weather
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-nothing-weather",
+                name = "Nothing Dot Weather",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2"),
+                permissions = listOf("weather", "time", "network"),
+                category = "Weather",
+                description = "Monochrome dot-matrix glass weather with red accent dot.",
+                widgetInfo = "Minimal industrial weather tile pairing dot-matrix background texture, bold tabular temp, and a single crimson status dot.",
+                isMotion = false,
+                badges = listOf("Nothing Style", "Glass"),
+                accentHex = "#FF3B30"
+            ),
+            html = """
+                <main data-slate-action="refresh" class="nw">
+                  <div class="nw-top">
+                    <span class="nw-tag"><i class="nw-dot"></i>{{city}}</span>
+                    <span class="nw-cond">{{weather-condition}}</span>
+                  </div>
+                  <div class="nw-mid">
+                    <div class="nw-temp">{{temp}}</div>
+                    <img src="{{weather-icon}}" class="nw-ico" alt=""/>
+                  </div>
+                  <div class="nw-bot"><span>WIND {{wind}}</span><span>HUM {{humidity}}</span><span>AQI {{aqi}}</span></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.nw {
+                  container-type: size; height: 100%; width: 100%;
+                  background: radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(145deg, rgba(31,34,42,0.88), rgba(18,20,26,0.94));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.22); border-radius: 20px; padding: 12px 14px;
+                  color: #F0F4F8; font-family: ui-monospace, monospace;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .nw-top { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FB0C7; }
+                .nw-tag { display: inline-flex; align-items: center; gap: 6px; color: #F0F4F8; font-weight: 800; }
+                .nw-dot { width: 7px; height: 7px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 8px #FF3B30; display: inline-block; }
+                .nw-mid { display: flex; justify-content: space-between; align-items: center; }
+                .nw-temp { font-size: clamp(28px, 34cqmin, 46px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+                .nw-ico { width: 42px; height: 42px; opacity: 0.95; }
+                .nw-bot { display: flex; justify-content: space-between; font-size: 9px; color: #9FB0C7; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 6px; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "24.8k"
+        ),
+
+        // 18. Bento Command Bar (4x2 All-in-one KWGT Dashboard)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-bento-command",
+                name = "Bento Command Bar",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.3.0",
+                defaultSize = "4x2",
+                supportedSizes = listOf("4x2", "4x4"),
+                permissions = listOf("time", "weather", "battery", "network", "calendar"),
+                category = "Utilities",
+                description = "All-in-one frosted bento dashboard: Clock, Temp, Wi-Fi & Event.",
+                widgetInfo = "Replaces 4 separate widgets with one cohesive frosted slate command panel covering time, weather, battery, connectivity, and your next calendar event.",
+                isMotion = false,
+                badges = listOf("KWGT Style", "All-in-One"),
+                accentHex = "#5EEAD4"
+            ),
+            html = """
+                <main data-slate-action="refresh" class="bc">
+                  <div class="bc-main">
+                    <div class="bc-time">{{time}}</div>
+                    <div class="bc-evt">{{next-event-time}} · {{next-event}}</div>
+                  </div>
+                  <div class="bc-grid">
+                    <div class="bc-tile"><small>TEMP</small><b>{{temp}}</b></div>
+                    <div class="bc-tile"><small>BAT</small><b class="lim">{{battery-pct}}</b></div>
+                    <div class="bc-tile"><small>NET</small><b>{{cell-type}}</b></div>
+                    <div class="bc-tile"><small>ALERTS</small><b class="lav">{{notif-count}}</b></div>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.bc {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(145deg, rgba(31,38,52,0.9), rgba(19,23,32,0.95));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.18); border-radius: 22px; padding: 11px 13px;
+                  color: #F0F4F8; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+                }
+                .bc-main { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+                .bc-time { font-size: clamp(22px, 26cqmin, 36px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+                .bc-evt { font-size: 10px; color: #9FB0C7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+                .bc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+                .bc-tile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 7px 6px; text-align: center; min-width: 0; overflow: hidden; }
+                small { display: block; font-size: 7.5px; letter-spacing: 0.08em; color: #9FB0C7; font-weight: 700; }
+                b { display: block; font-size: 12px; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                b.lim { color: #C4F169; }
+                b.lav { color: #9C8CFF; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "31.4k"
         ),
         SlateWidgetPackage(
             manifest = SlateManifest(
@@ -2216,6 +2582,20 @@ object SlateStarterCatalog {
             tags = listOf("Retro", "CRT", "Nothing", "Network"),
             featuredHeroIds = listOf("starter-nothing-dot", "starter-connectivity-hub", "starter-retro-crt"),
             widgetIds = listOf("starter-nothing-dot", "starter-connectivity-hub", "starter-retro-crt", "starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
+        ),
+        SlateCollection(
+            id = "col-kwgt-editorial",
+            title = "Editorial & Weather",
+            description = "KWGT-caliber serif Quote Clock, M3 temp pills, thermal arc gauge, and Bento dashboard.",
+            creatorName = "Built-in",
+            creatorHandle = "",
+            accentHex = "#9C8CFF",
+            backdropStartHex = "#2E3A59",
+            backdropMidHex = "#1E2534",
+            backdropEndHex = "#264B4F",
+            tags = listOf("Editorial", "Weather", "Minimal"),
+            featuredHeroIds = listOf("starter-quote-clock", "starter-m3-temp-pill", "starter-editorial-clock"),
+            widgetIds = listOf("starter-quote-clock", "starter-m3-temp-pill", "starter-thermostat-arc", "starter-editorial-clock", "starter-nothing-weather", "starter-bento-command")
         )
     )
 

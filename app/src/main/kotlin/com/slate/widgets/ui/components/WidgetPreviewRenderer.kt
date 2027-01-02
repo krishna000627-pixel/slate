@@ -96,6 +96,12 @@ fun SlateWidgetPreview(
         "starter-retro-crt" -> RetroCrtPreview(widget, snapshot, compact, modifier)
         "starter-quick-note" -> QuickNotePreview(widget, compact, modifier)
         "starter-connectivity-hub" -> ConnectivityHubPreview(snapshot, compact, modifier)
+        "starter-quote-clock" -> QuoteClockPreview(widget, snapshot, compact, modifier)
+        "starter-m3-temp-pill" -> M3TempPillPreview(snapshot, compact, modifier)
+        "starter-thermostat-arc" -> ThermostatArcPreview(snapshot, compact, modifier)
+        "starter-editorial-clock" -> EditorialClockPreview(snapshot, accent, compact, modifier)
+        "starter-nothing-weather" -> NothingWeatherPreview(snapshot, compact, modifier)
+        "starter-bento-command" -> BentoCommandPreview(snapshot, compact, modifier)
         else -> if (!compact) {
             SlateLiveWebViewPreview(
                 widget = widget,
@@ -903,6 +909,188 @@ private fun ConnectivityHubPreview(
             ) {
                 Text("BT", color = SlateColors.TextMuted, fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
                 Text(btBat, color = SlateColors.TextPrimary, fontSize = if (compact) 8.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuoteClockPreview(
+    widget: SlateWidgetPackage,
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val paper = widget.inputValues["paper"] == "paper"
+    val time = snapshot.displayValues["time"] ?: "9:41"
+    val fg = if (paper) Color(0xFF1D1A16) else SlateColors.TextPrimary
+    val accent = if (paper) Color(0xFF3F6212) else SlateColors.AccentLime
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(if (paper) Color(0xFFFBF8F1) else Color(0xFF1E2430))
+            .border(1.dp, if (paper) Color(0x221D1A16) else Color.White.copy(alpha = 0.16f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(snapshot.displayValues["day"]?.uppercase() ?: "SATURDAY", color = fg.copy(alpha = 0.6f), fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "It’s $time — a quiet hour to build.",
+            color = fg,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+            fontSize = if (compact) 9.sp else 15.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2
+        )
+        Text(snapshot.displayValues["date"] ?: "Jan 2", color = accent, fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun M3TempPillPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val temp = snapshot.displayValues["temp"] ?: "24°C"
+    val city = snapshot.displayValues["city"] ?: "Local"
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 18.dp else 26.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFDBEAFE), Color(0xFFEDE9FE))))
+            .padding(if (compact) 8.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.White.copy(alpha = 0.72f))
+                .padding(horizontal = if (compact) 8.dp else 14.dp, vertical = if (compact) 5.dp else 8.dp)
+        ) {
+            Text(temp, color = Color(0xFF172554), fontWeight = FontWeight.Black, fontSize = if (compact) 13.sp else 24.sp)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(city, color = Color(0xFF172554), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 8.sp else 13.sp)
+            Text(snapshot.displayValues["weather-condition"] ?: "Clear", color = Color(0xFF334155), fontSize = if (compact) 6.sp else 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun ThermostatArcPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val temp = snapshot.displayValues["temp"] ?: "24°C"
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF202736), Color(0xFF151922))))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(if (compact) 56.dp else 94.dp)) {
+            drawArc(Color.White.copy(alpha = 0.14f), 140f, 260f, false, style = Stroke(if (compact) 6.dp.toPx() else 9.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(
+                Brush.horizontalGradient(listOf(Color(0xFF60A5FA), Color(0xFFC4F169), Color(0xFFFB923C))),
+                140f,
+                195f,
+                false,
+                style = Stroke(if (compact) 6.dp.toPx() else 9.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+        Text(temp, color = SlateColors.TextPrimary, fontFamily = SlateMonoFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 12.sp else 20.sp)
+    }
+}
+
+@Composable
+private fun EditorialClockPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    accent: Color,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val hr = snapshot.displayValues["hour"] ?: "09"
+    val min = snapshot.displayValues["minute"] ?: "41"
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF202634), Color(0xFF13161E))))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy((-6).dp)) {
+            Text(hr, color = SlateColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = if (compact) 20.sp else 36.sp)
+            Text(min, color = accent, fontWeight = FontWeight.Light, fontSize = if (compact) 20.sp else 36.sp)
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceBetween) {
+            Text(snapshot.displayValues["day-short"]?.uppercase() ?: "SAT", color = accent, fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold)
+            Text(snapshot.displayValues["battery-pct"] ?: "84%", color = SlateColors.AccentLime, fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun NothingWeatherPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF222630), Color(0xFF14171F))))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 13.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFF3B30)))
+            Text(snapshot.displayValues["city"]?.uppercase() ?: "LOCAL", color = SlateColors.TextPrimary, fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(snapshot.displayValues["temp"] ?: "24°C", color = SlateColors.TextPrimary, fontFamily = SlateMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 18.sp else 30.sp)
+        Text("AQI ${snapshot.displayValues["aqi"] ?: "34"} · ${snapshot.displayValues["humidity"] ?: "58%"}", color = SlateColors.TextSecondary, fontFamily = SlateMonoFont, fontSize = if (compact) 6.sp else 9.sp)
+    }
+}
+
+@Composable
+private fun BentoCommandPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF222938), Color(0xFF151923))))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(snapshot.displayValues["time"] ?: "9:41", color = SlateColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = if (compact) 14.sp else 24.sp)
+            if (!compact) {
+                Text(snapshot.displayValues["next-event"] ?: "Design review", color = SlateColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf(
+                "TEMP" to (snapshot.displayValues["temp"] ?: "24°"),
+                "BAT" to (snapshot.displayValues["battery-pct"] ?: "84%"),
+                "NET" to (snapshot.displayValues["cell-type"] ?: "Wi-Fi")
+            ).forEach { (k, v) ->
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(alpha = 0.06f)).padding(vertical = if (compact) 3.dp else 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(k, color = SlateColors.TextMuted, fontSize = if (compact) 5.sp else 7.sp, fontWeight = FontWeight.Bold)
+                    Text(v, color = SlateColors.TextPrimary, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
         }
     }

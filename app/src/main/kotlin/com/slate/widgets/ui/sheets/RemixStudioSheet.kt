@@ -124,8 +124,33 @@ private val REMIX_THEMES = listOf(
     )
 )
 
+private data class RemixFontPreset(
+    val id: String,
+    val label: String,
+    val cssFamily: String
+)
+
+private val REMIX_FONTS = listOf(
+    RemixFontPreset("original", "Original", ""),
+    RemixFontPreset("sans", "Modern Sans", "system-ui, -apple-system, Roboto, 'Inter', sans-serif"),
+    RemixFontPreset("mono", "Mono Tech", "ui-monospace, 'SFMono-Regular', 'Roboto Mono', monospace"),
+    RemixFontPreset("serif", "Editorial Serif", "Georgia, 'Noto Serif', 'Times New Roman', serif"),
+    RemixFontPreset("rounded", "Rounded Soft", "'Nunito', 'Quicksand', ui-rounded, sans-serif"),
+    RemixFontPreset("pixel", "Pixel Retro", "'Courier New', ui-monospace, monospace")
+)
+
+private val KNOWN_ACCENT_SHADES = listOf(
+    "#5EEAD4", "#6EE7B7", "#2DD4BF", "#99F6E4",
+    "#A78BFA", "#9C8CFF", "#C4B5FD", "#D8CBFF",
+    "#CCFF3F", "#C4F169", "#E2FF7A",
+    "#4ADE80", "#34D399", "#86EFAC",
+    "#60A5FA", "#93C5FD",
+    "#FB923C", "#FDBA74",
+    "#F472B6", "#FF3B30"
+)
+
 private val REMIX_ACCENTS = listOf(
-    "#A78BFA", "#CCFF3F", "#5EEAD4", "#60A5FA", "#4ADE80", "#FB923C", "#F472B6", "#FF3B30"
+    "#9C8CFF", "#C4F169", "#5EEAD4", "#60A5FA", "#34D399", "#FB923C", "#F472B6", "#FF3B30"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,6 +160,7 @@ fun RemixStudioSheet(
     snapshot: SlateTokenEngine.Snapshot,
     onDismiss: () -> Unit,
     onCreateRemix: (SlateWidgetPackage) -> Unit,
+    onSaveOnly: (SlateWidgetPackage) -> Unit = onCreateRemix,
     onSendToAi: (String) -> Unit,
     onCopied: (String) -> Unit
 ) {
@@ -144,6 +170,7 @@ fun RemixStudioSheet(
     var draftName by remember(source.manifest.id) { mutableStateOf("${source.manifest.name} Remix") }
     var selectedAccent by remember(source.manifest.id) { mutableStateOf(source.inputValues["accent"] ?: source.manifest.accentHex) }
     var selectedThemeId by remember(source.manifest.id) { mutableStateOf("original") }
+    var selectedFontId by remember(source.manifest.id) { mutableStateOf("original") }
     var cornerRadius by remember(source.manifest.id) { mutableFloatStateOf(20f) }
     var paddingPx by remember(source.manifest.id) { mutableFloatStateOf(14f) }
     var bgMode by remember(source.manifest.id) { mutableStateOf("Card") }
@@ -151,12 +178,14 @@ fun RemixStudioSheet(
     var twistPrompt by remember(source.manifest.id) { mutableStateOf("") }
 
     val selectedTheme = REMIX_THEMES.firstOrNull { it.id == selectedThemeId } ?: REMIX_THEMES.first()
+    val selectedFont = REMIX_FONTS.firstOrNull { it.id == selectedFontId } ?: REMIX_FONTS.first()
 
     val mutatedWidget = remember(
         source,
         draftName,
         selectedAccent,
         selectedThemeId,
+        selectedFontId,
         cornerRadius,
         paddingPx,
         bgMode,
@@ -167,6 +196,7 @@ fun RemixStudioSheet(
             newName = draftName.trim().ifBlank { "${source.manifest.name} Remix" },
             accentHex = selectedAccent,
             theme = selectedTheme,
+            font = selectedFont,
             radiusPx = cornerRadius.roundToInt(),
             paddingPx = paddingPx.roundToInt(),
             bgMode = bgMode,
@@ -174,11 +204,11 @@ fun RemixStudioSheet(
         )
     }
 
-    val remixPrompt = remember(source.manifest.name, draftName, selectedTheme.label, selectedAccent, cornerRadius, paddingPx, bgMode, bgImageUrl, twistPrompt) {
+    val remixPrompt = remember(source.manifest.name, draftName, selectedTheme.label, selectedFont.label, selectedAccent, cornerRadius, paddingPx, bgMode, bgImageUrl, twistPrompt) {
         buildString {
             append("Remix the Slate widget \"${source.manifest.name}\" (${source.manifest.defaultSize}, ${source.manifest.category}) ")
             append("into \"$draftName\". ")
-            append("Theme: ${selectedTheme.label}. Accent: $selectedAccent. ")
+            append("Theme: ${selectedTheme.label}. Font: ${selectedFont.label}. Accent: $selectedAccent. ")
             append("Corner radius: ${cornerRadius.roundToInt()}px, padding: ${paddingPx.roundToInt()}px. ")
             when (bgMode) {
                 "Transparent" -> append("Background: transparent glass floating directly on the wallpaper. ")
@@ -310,6 +340,38 @@ fun RemixStudioSheet(
                 }
             }
 
+            // Font Style Picker
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("FONT STYLE", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    REMIX_FONTS.forEach { font ->
+                        val active = font.id == selectedFontId
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (active) SlateColors.AccentLavenderSoft else SlateColors.SurfaceCard)
+                                .border(
+                                    1.dp,
+                                    if (active) SlateColors.AccentLavender else SlateColors.BorderSubtle,
+                                    RoundedCornerShape(999.dp)
+                                )
+                                .clickable { selectedFontId = font.id }
+                                .padding(horizontal = 13.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                font.label,
+                                color = if (active) SlateColors.AccentLavender else SlateColors.TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+
             // Corner Radius & Padding sliders
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -426,26 +488,35 @@ fun RemixStudioSheet(
                 )
             }
 
-            // Action Buttons
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Action Buttons (Save Remix directly, Open in Editor, Send to AI)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { onSendToAi(remixPrompt) },
-                    modifier = Modifier.weight(0.42f).height(50.dp),
+                    modifier = Modifier.weight(0.32f).height(48.dp),
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Send to AI", fontSize = 13.sp)
+                    Spacer(Modifier.width(4.dp))
+                    Text("AI", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = { onCreateRemix(mutatedWidget) },
+                    modifier = Modifier.weight(0.34f).height(48.dp),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Edit", fontSize = 12.sp)
                 }
                 Button(
-                    onClick = { onCreateRemix(mutatedWidget) },
-                    modifier = Modifier.weight(0.58f).height(50.dp),
+                    onClick = { onSaveOnly(mutatedWidget) },
+                    modifier = Modifier.weight(0.34f).height(48.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
                 ) {
-                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Open in Editor", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.Check, null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Save", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -457,23 +528,32 @@ private fun applyRemixMutation(
     newName: String,
     accentHex: String,
     theme: RemixThemePreset,
+    font: RemixFontPreset,
     radiusPx: Int,
     paddingPx: Int,
     bgMode: String,
     bgImageUrl: String
 ): SlateWidgetPackage {
     val oldAccent = source.inputValues["accent"] ?: source.manifest.accentHex
-    val patchedBaseCss = if (oldAccent.isNotBlank() && !oldAccent.equals(accentHex, ignoreCase = true)) {
-        source.css.replace(oldAccent, accentHex, ignoreCase = true)
-    } else {
-        source.css
+    val originalChanged = !oldAccent.equals(accentHex, ignoreCase = true)
+    // Strip any previous remix override block so edits stay idempotent
+    var patchedCss = source.css.substringBefore("/* SLATE_REMIX_OVERRIDE */").trimEnd()
+    var patchedHtml = source.html
+
+    if (originalChanged) {
+        val shadesToSwap = (listOf(oldAccent, source.manifest.accentHex) + KNOWN_ACCENT_SHADES)
+            .filter { it.isNotBlank() && !it.equals(accentHex, ignoreCase = true) }
+            .distinct()
+        shadesToSwap.forEach { shade ->
+            patchedCss = patchedCss.replace(shade, accentHex, ignoreCase = true)
+            patchedHtml = patchedHtml.replace(shade, accentHex, ignoreCase = true)
+        }
     }
-    // Strip any previous remix override block so sliders stay idempotent
-    val cleanCss = patchedBaseCss.substringBefore("/* SLATE_REMIX_OVERRIDE */").trimEnd()
+
     val bgOverride = when (bgMode) {
-        "Transparent" -> "background: transparent !important; border-color: rgba(255,255,255,0.14) !important;"
+        "Transparent" -> "background: transparent !important; border-color: rgba(255,255,255,0.16) !important;"
         "Image" -> if (bgImageUrl.isNotBlank()) {
-            "background: linear-gradient(180deg, rgba(11,10,16,0.45), rgba(11,10,16,0.72)), url('$bgImageUrl') center/cover no-repeat !important;"
+            "background: linear-gradient(180deg, rgba(16,20,28,0.42), rgba(16,20,28,0.72)), url('$bgImageUrl') center/cover no-repeat !important;"
         } else if (theme.bgCss.isNotBlank()) {
             "background: ${theme.bgCss} !important;"
         } else ""
@@ -481,6 +561,7 @@ private fun applyRemixMutation(
     }
     val textOverride = if (theme.textHex.isNotBlank()) "color: ${theme.textHex} !important;" else ""
     val borderOverride = if (theme.borderCss.isNotBlank()) "border: ${theme.borderCss} !important;" else ""
+    val fontOverride = if (font.cssFamily.isNotBlank()) "font-family: ${font.cssFamily} !important;" else theme.fontCss
     val overrideBlock = buildString {
         appendLine()
         appendLine("/* SLATE_REMIX_OVERRIDE */")
@@ -491,17 +572,24 @@ private fun applyRemixMutation(
         if (bgOverride.isNotBlank()) appendLine("  $bgOverride")
         if (textOverride.isNotBlank()) appendLine("  $textOverride")
         if (borderOverride.isNotBlank()) appendLine("  $borderOverride")
-        if (theme.fontCss.isNotBlank()) appendLine("  ${theme.fontCss}")
+        if (fontOverride.isNotBlank()) appendLine("  $fontOverride")
         appendLine("}")
-        if (theme.mutedHex.isNotBlank()) {
-            appendLine("main small, main .lbl, main .sub, main .artist { color: ${theme.mutedHex} !important; }")
+        if (font.cssFamily.isNotBlank()) {
+            appendLine("main * { font-family: ${font.cssFamily} !important; }")
         }
+        if (theme.mutedHex.isNotBlank()) {
+            // Keep bright accent panels readable (never wash out .left .lbl inside Mint Pixel!)
+            appendLine("main .right .hdr, main .right small, main .artist, main .sub, main .cond { color: ${theme.mutedHex} !important; }")
+        }
+        appendLine("main .left { color: #091318 !important; }")
+        appendLine("main .left .lbl, main .left .num { color: #091318 !important; }")
         appendLine("main button.add, main .play, main .badge { background-color: $accentHex !important; }")
     }
 
     val nextInputs = source.inputValues.toMutableMap().apply {
         put("accent", accentHex)
         put("background", bgMode.lowercase())
+        if (font.id != "original") put("font_style", font.id)
         if (bgMode == "Image" && bgImageUrl.isNotBlank()) put("bg_image", bgImageUrl)
     }
 
@@ -510,7 +598,9 @@ private fun applyRemixMutation(
             name = newName,
             accentHex = accentHex
         ),
-        css = cleanCss + overrideBlock,
-        inputValues = nextInputs
+        html = patchedHtml,
+        css = patchedCss + overrideBlock,
+        inputValues = nextInputs,
+        updatedAtMillis = System.currentTimeMillis()
     )
 }

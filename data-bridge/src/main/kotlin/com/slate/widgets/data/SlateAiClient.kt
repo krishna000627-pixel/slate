@@ -90,6 +90,7 @@ object SlateAiSpecGenerator {
             - If your platform blocks `.slate` uploads, deliver `.zip` and tell the user to rename `.zip` → `.slate`. If you cannot zip files, output each file cleanly labeled with inline `<svg>` artwork.
 
             Output each file cleanly labeled (`manifest.json`, `widget.html`, `widget.css`, `widget.js`, `inputs.json`) with zero placeholders, zero broken images, and zero third-party brand names.
+            KWGT-caliber style presets you can craft: Quote Clock (serif sentence weaving `{{time}}` + dark/paper toggle), Editorial Split Clock (stacked oversized `{{hour}}`/`{{minute}}` + vertical battery rail), M3 Expressive Temp Pill (pastel pill + `{{weather-icon}}` SVG), Thermostat Arc Gauge (SVG cool→warm dial), Nothing Dot Glass (dot-matrix + `#FF3B30` dot), and Bento Command Bar (4×2 Clock + Temp/Bat/Net/Alerts tiles).
             Full docs: https://krishna000627-pixel.github.io/slate/llms-full.txt
         """.trimIndent()
     }
