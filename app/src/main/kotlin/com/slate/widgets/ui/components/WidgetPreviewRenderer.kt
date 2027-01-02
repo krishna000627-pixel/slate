@@ -120,8 +120,8 @@ private fun MintPixelSummaryPreview(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
-            .background(Color(0xFF06211B))
-            .border(1.dp, Color(0xFF134E4A), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF10342C), Color(0xFF152928))))
+            .border(1.dp, Color(0xFF2DD4BF).copy(alpha = 0.42f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
             .padding(if (compact) 6.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
     ) {
@@ -265,8 +265,8 @@ private fun BatteryRingPreview(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
-            .background(Color(0xFF0E0D14))
-            .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF242C3C), Color(0xFF181E2A))))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
             .padding(if (compact) 8.dp else 14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -667,8 +667,8 @@ private fun NothingDotPreview(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
-            .background(Color(0xFF09090B))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF232833), Color(0xFF171A22))))
+            .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
             .padding(if (compact) 8.dp else 14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -679,7 +679,7 @@ private fun NothingDotPreview(
             }
             Text(
                 mode,
-                color = if (mode == "RING") Color.White else Color(0xFF09090B),
+                color = if (mode == "RING") Color.White else Color(0xFF171A22),
                 fontFamily = SlateMonoFont,
                 fontSize = if (compact) 6.sp else 9.sp,
                 fontWeight = FontWeight.Bold,

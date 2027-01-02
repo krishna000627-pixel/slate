@@ -38,11 +38,23 @@ object SlateWallpaperBlur {
         val backdrop = sampleBlurredWallpaper(context, w, h)
         if (backdrop != null) {
             canvas.drawBitmap(backdrop, 0f, 0f, null)
-            // Subtle dark scrim so OLED white text stays crisp over bright wallpapers
-            canvas.drawColor(0x440B0A10)
+            // Soft cool slate scrim tuned for LCD readability over bright wallpapers
+            canvas.drawColor(0x3814171D)
             backdrop.recycle()
         }
-        canvas.drawBitmap(foreground, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
+        canvas.drawBitmap(foreground, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        // Subtle crisp glass rim
+        val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = 0x2EFFFFFF
+        }
+        canvas.drawRoundRect(
+            RectF(1f, 1f, w - 1f, h - 1f),
+            cornerRadiusPx,
+            cornerRadiusPx,
+            rimPaint
+        )
         canvas.restore()
         return out
     }

@@ -83,7 +83,7 @@ abstract class BaseSlateWidgetProvider(private val sizeKey: String) : AppWidgetP
 
             val refreshIntent = Intent(context, SlateActionReceiver::class.java).apply {
                 action = SlateActionReceiver.ACTION_SLATE_TAP
-                putExtra(SlateActionReceiver.EXTRA_COMMAND, "refresh")
+                putExtra(SlateActionReceiver.EXTRA_COMMAND, "tap-widget")
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             }
             val pi = PendingIntent.getBroadcast(

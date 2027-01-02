@@ -75,11 +75,11 @@ private val REMIX_THEMES = listOf(
     RemixThemePreset("original", "Original", "", "", "", ""),
     RemixThemePreset(
         id = "oled",
-        label = "OLED Dark",
-        bgCss = "#0B0A10",
-        textHex = "#F5F4F8",
-        mutedHex = "#9B97AE",
-        borderCss = "1px solid rgba(255,255,255,0.12)"
+        label = "Slate Graphite",
+        bgCss = "linear-gradient(145deg, rgba(32,38,52,0.92) 0%, rgba(20,24,33,0.95) 100%)",
+        textHex = "#F0F4F8",
+        mutedHex = "#9FB0C7",
+        borderCss = "1px solid rgba(255,255,255,0.16)"
     ),
     RemixThemePreset(
         id = "nothing",
@@ -271,7 +271,7 @@ fun RemixStudioSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             if (active) {
-                                Icon(Icons.Rounded.Check, null, tint = Color(0xFF0B0A10), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Check, null, tint = Color(0xFF10131C), modifier = Modifier.size(16.dp))
                             }
                         }
                     }

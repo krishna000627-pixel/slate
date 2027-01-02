@@ -68,17 +68,33 @@ fun SlateLiveWebViewPreview(
     onConsoleMessage: (String) -> Unit = {},
     onJsError: (String) -> Unit = {}
 ) {
-    val htmlDoc = remember(
+    val structuralKey = remember(
         widget.manifest.id,
         widget.manifest.accentHex,
         widget.html,
         widget.css,
         widget.js,
-        widget.inputValues.entries.sortedBy { it.key }.joinToString("|") { "${it.key}=${it.value}" },
         snapshot.displayValues["time"],
         snapshot.displayValues["battery-pct"],
         snapshot.displayValues["temp"],
         darkMode
+    ) {
+        listOf(
+            widget.manifest.id,
+            widget.manifest.accentHex,
+            widget.html,
+            widget.css,
+            widget.js,
+            snapshot.displayValues["time"],
+            snapshot.displayValues["battery-pct"],
+            snapshot.displayValues["temp"],
+            darkMode
+        ).joinToString("::")
+    }
+
+    val htmlDoc = remember(
+        structuralKey,
+        widget.inputValues.entries.sortedBy { it.key }.joinToString("|") { "${it.key}=${it.value}" }
     ) {
         SlateHtmlRenderer.assembleDocument(widget, snapshot, darkMode)
     }
@@ -90,7 +106,10 @@ fun SlateLiveWebViewPreview(
 
     var isLoading by remember { mutableStateOf(true) }
     var hasLoadedOnce by remember(widget.manifest.id) { mutableStateOf(false) }
-    var lastError by remember(htmlDoc) { mutableStateOf<String?>(null) }
+    var lastError by remember(structuralKey) { mutableStateOf<String?>(null) }
+    // Track structural key so rapid JS taps (setInput) update DOM + Room WITHOUT reloading WebView
+    var lastLoadedStructuralKey by remember(widget.manifest.id) { mutableStateOf("") }
+    var lastJsInputTs by remember(widget.manifest.id) { mutableStateOf(0L) }
 
     val webAlpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isLoading && !hasLoadedOnce) 0.15f else 1f,
@@ -165,7 +184,10 @@ fun SlateLiveWebViewPreview(
 
                             @JavascriptInterface
                             fun setInput(key: String, value: String) {
-                                post { currentInput(key, value) }
+                                post {
+                                    lastJsInputTs = System.currentTimeMillis()
+                                    currentInput(key, value)
+                                }
                             }
 
                             @JavascriptInterface
@@ -179,6 +201,7 @@ fun SlateLiveWebViewPreview(
                         },
                         "SlateNativeBridge"
                     )
+                    lastLoadedStructuralKey = structuralKey
                     tag = htmlDoc
                     loadDataWithBaseURL("https://slate.local/", htmlDoc, "text/html", "UTF-8", null)
                 }
@@ -187,8 +210,11 @@ fun SlateLiveWebViewPreview(
                 webView.isEnabled = interactive
                 webView.isClickable = interactive
                 webView.setOnTouchListener(if (!interactive) { _, _ -> false } else null)
-                if (webView.tag != htmlDoc) {
+                val structureChanged = lastLoadedStructuralKey != structuralKey
+                val recentJsTap = (System.currentTimeMillis() - lastJsInputTs) < 1500L
+                if (webView.tag != htmlDoc && (structureChanged || !recentJsTap)) {
                     if (!hasLoadedOnce) isLoading = true
+                    lastLoadedStructuralKey = structuralKey
                     webView.tag = htmlDoc
                     webView.loadDataWithBaseURL("https://slate.local/", htmlDoc, "text/html", "UTF-8", null)
                 }

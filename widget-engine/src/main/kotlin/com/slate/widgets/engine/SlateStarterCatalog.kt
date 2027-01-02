@@ -129,31 +129,33 @@ object SlateStarterCatalog {
                   min-height: 100%;
                   display: grid;
                   place-items: center;
-                  background: #0E0D14;
+                  background: linear-gradient(145deg, rgba(36,44,60,0.86) 0%, rgba(22,27,38,0.92) 100%);
+                  backdrop-filter: blur(22px);
                   border-radius: 20cqmin;
                   padding: 10cqmin;
-                  border: 1px solid rgba(255,255,255,0.08);
+                  border: 1px solid rgba(255,255,255,0.18);
                 }
                 .ring {
                   width: 76cqmin;
                   height: 76cqmin;
                   border-radius: 50%;
-                  background: conic-gradient(var(--accent, #CCFF3F) calc(var(--battery, 0.82) * 360deg), #262533 0);
+                  background: conic-gradient(var(--accent, #C4F169) calc(var(--battery, 0.82) * 360deg), rgba(255,255,255,0.11) 0);
                   display: grid;
                   place-items: center;
+                  box-shadow: 0 8px 20px rgba(0,0,0,0.28);
                 }
                 .inner {
                   width: 58cqmin;
                   height: 58cqmin;
                   border-radius: 50%;
-                  background: #16151E;
+                  background: linear-gradient(160deg, #252C3B 0%, #1B202B 100%);
                   display: flex;
                   flex-direction: column;
                   align-items: center;
                   justify-content: center;
                 }
-                .pct { font-size: 18cqmin; font-weight: 700; color: #F5F4F8; font-family: monospace; }
-                .sub { font-size: clamp(10px, 7cqmin, 13px); color: #A4A1B5; margin-top: 2cqmin; }
+                .pct { font-size: 18cqmin; font-weight: 800; color: #F0F4F8; font-family: ui-monospace, monospace; }
+                .sub { font-size: clamp(9px, 7cqmin, 12px); color: #9FB0C7; margin-top: 2cqmin; }
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "9.2k"
@@ -190,38 +192,44 @@ object SlateStarterCatalog {
             html = """
                 <main data-slate-action="refresh" class="glass">
                   <div class="top">
-                    <div>
-                      <div class="temp">{{temp}}</div>
-                      <div class="cond">{{weather-condition}} · {{city}}</div>
+                    <div class="temp-row">
+                      <img src="{{weather-icon}}" class="wico" alt=""/>
+                      <div>
+                        <div class="temp">{{temp}}</div>
+                        <div class="cond">{{weather-condition}} · {{city}}</div>
+                      </div>
                     </div>
                     <div class="aqi">AQI {{aqi}} · {{aqi-label}}</div>
                   </div>
                   <div class="metrics">
-                    <span>Humidity {{humidity}}</span>
-                    <span>Wind {{wind}}</span>
-                    <span>UV {{uv-index}}</span>
+                    <span>Humidity <b>{{humidity}}</b></span>
+                    <span>Wind <b>{{wind}}</b></span>
+                    <span>UV <b>{{uv-index}}</b></span>
                   </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.glass {
                   container-type: size;
-                  min-height: 100%;
-                  padding: 12cqmin;
+                  height: 100%; width: 100%; min-height: 100%;
+                  padding: 10cqmin 12cqmin;
                   border-radius: 18cqmin;
-                  background: rgba(28, 30, 48, 0.72);
-                  backdrop-filter: blur(22px);
-                  border: 1px solid rgba(255,255,255,0.12);
-                  color: #F5F4F8;
+                  background: linear-gradient(145deg, rgba(44,58,86,0.78) 0%, rgba(24,33,48,0.88) 100%);
+                  backdrop-filter: blur(24px);
+                  border: 1px solid rgba(255,255,255,0.22);
+                  color: #F0F4F8;
                   display: flex;
                   flex-direction: column;
                   justify-content: space-between;
                 }
-                .top { display: flex; justify-content: space-between; align-items: flex-start; }
-                .temp { font-size: 30cqmin; font-weight: 700; letter-spacing: -0.04em; }
-                .cond { font-size: 9cqmin; color: #A4A1B5; }
-                .aqi { font-size: 8cqmin; color: #4ADE80; background: rgba(74,222,128,0.14); padding: 3cqmin 6cqmin; border-radius: 99px; }
-                .metrics { display: flex; gap: 8cqmin; font-size: 8cqmin; color: #C5C2D6; }
+                .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+                .temp-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+                .wico { width: clamp(28px, 28cqmin, 44px); height: clamp(28px, 28cqmin, 44px); flex-shrink: 0; }
+                .temp { font-size: clamp(22px, 26cqmin, 38px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+                .cond { font-size: clamp(9px, 7.5cqmin, 12px); color: #BFD0E6; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .aqi { font-size: clamp(8px, 6.5cqmin, 11px); font-weight: 700; color: #34D399; background: rgba(52,211,153,0.18); border: 1px solid rgba(52,211,153,0.34); padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+                .metrics { display: flex; gap: 10px; font-size: clamp(9px, 7cqmin, 11px); color: #CBD5E1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); padding: 6px 10px; border-radius: 12px; }
+                .metrics b { color: #F8FAFC; font-weight: 700; }
             """.trimIndent(),
             primaryInputKey = "city",
             verifiedCreator = true,
@@ -610,9 +618,10 @@ object SlateStarterCatalog {
             css = """
                 main.nd {
                   container-type: size; height: 100%; width: 100%;
-                  background: radial-gradient(rgba(255,255,255,0.085) 1px, transparent 1px) 0 0 / 8px 8px, #09090B;
-                  border: 1px solid rgba(255,255,255,0.2); border-radius: 16cqmin;
-                  padding: 8cqmin; color: #FFFFFF; font-family: ui-monospace, monospace;
+                  background: radial-gradient(rgba(255,255,255,0.11) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(145deg, rgba(32,36,46,0.86), rgba(20,23,30,0.92));
+                  backdrop-filter: blur(22px);
+                  border: 1px solid rgba(255,255,255,0.22); border-radius: 16cqmin;
+                  padding: 8cqmin; color: #F0F4F8; font-family: ui-monospace, monospace;
                   display: flex; flex-direction: column; justify-content: space-between;
                 }
                 .nd-top { display: flex; justify-content: space-between; align-items: center; font-size: clamp(8px, 6cqmin, 11px); letter-spacing: 0.14em; color: #A1A1AA; }

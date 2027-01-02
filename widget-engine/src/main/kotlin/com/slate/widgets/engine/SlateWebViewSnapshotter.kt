@@ -46,8 +46,8 @@ object SlateWebViewSnapshotter {
     ): Bitmap? = suspendCancellableCoroutine { cont ->
         mainHandler.post {
             runCatching {
-                val safeW = widthPx.coerceAtLeast(120)
-                val safeH = heightPx.coerceAtLeast(120)
+                val widthSafe = widthPx.coerceIn(180, 1280)
+                val heightSafe = heightPx.coerceIn(180, 1280)
                 val webView = WebView(context.applicationContext).apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.apply {
@@ -61,10 +61,10 @@ object SlateWebViewSnapshotter {
                         useWideViewPort = true
                     }
                     measure(
-                        View.MeasureSpec.makeMeasureSpec(safeW, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(safeH, View.MeasureSpec.EXACTLY)
+                        View.MeasureSpec.makeMeasureSpec(widthSafe, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(heightSafe, View.MeasureSpec.EXACTLY)
                     )
-                    layout(0, 0, safeW, safeH)
+                    layout(0, 0, widthSafe, heightSafe)
                 }
 
                 var completed = false
@@ -81,16 +81,16 @@ object SlateWebViewSnapshotter {
                         mainHandler.postDelayed({
                             runCatching {
                                 webView.measure(
-                                    View.MeasureSpec.makeMeasureSpec(safeW, View.MeasureSpec.EXACTLY),
-                                    View.MeasureSpec.makeMeasureSpec(safeH, View.MeasureSpec.EXACTLY)
+                                    View.MeasureSpec.makeMeasureSpec(widthSafe, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(heightSafe, View.MeasureSpec.EXACTLY)
                                 )
-                                webView.layout(0, 0, safeW, safeH)
-                                val bmp = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
+                                webView.layout(0, 0, widthSafe, heightSafe)
+                                val bmp = Bitmap.createBitmap(widthSafe, heightSafe, Bitmap.Config.ARGB_8888)
                                 val canvas = Canvas(bmp)
                                 webView.draw(canvas)
                                 finish(bmp)
                             }.onFailure { finish(null) }
-                        }, 220L)
+                        }, 300L)
                     }
                 }
 

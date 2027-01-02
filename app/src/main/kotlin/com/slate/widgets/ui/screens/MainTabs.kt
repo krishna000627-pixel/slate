@@ -1059,7 +1059,7 @@ fun ProfileScreen(
                 .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF1F1932), SlateColors.SurfaceCard)
+                        listOf(Color(0xFF282F42), SlateColors.SurfaceCard)
                     )
                 )
                 .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
@@ -1086,7 +1086,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
-                            .background(Color(0xFF14111F)),
+                            .background(Color(0xFF1E2430)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(initials, color = SlateColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
@@ -1148,8 +1148,8 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("OLED Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
-                    Text(if (darkMode) "Pure dark surfaces" else "Soft light mode", color = SlateColors.TextSecondary, fontSize = 11.sp)
+                    Text("Slate Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+                    Text(if (darkMode) "LCD-tuned charcoal slate" else "Crisp daylight light mode", color = SlateColors.TextSecondary, fontSize = 11.sp)
                 }
                 Switch(checked = darkMode, onCheckedChange = onToggleDarkMode)
             }

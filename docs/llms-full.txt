@@ -81,10 +81,12 @@ Only declare permissions the widget actually reads. Unpermitted or unavailable t
 - Use `data-slate-block-id="unique-id"` on top-level elements so the Visual Blocks editor stays synchronized with your HTML.
 
 ### `widget.css`
-- Must include `container-type: size; min-height: 100%; box-sizing: border-box;` on `main`.
+- Must include `container-type: size; height: 100%; width: 100%; min-height: 100%; box-sizing: border-box;` on `main`.
 - Use fluid container query units (`cqmin`) so one layout adapts smoothly across `1x1`–`4x4`.
-- Supports `html.dark` and `html.light`.
-- **Image Backgrounds:** You may style widgets with local `assets/bg.png` bundled in the ZIP, inline SVG artwork, or a configurable `{{input.bg_image}}` input (`type: "image"` or `"url"` in `inputs.json`). Use `background-size: cover; background-position: center;` with a dark readability scrim (`linear-gradient(180deg, rgba(11,10,16,0.25), rgba(11,10,16,0.78))`) so text stays crisp.
+- **LCD-Friendly Frosted Slate Aesthetic (avoid harsh pure `#000000`):**
+  Use layered Slate Charcoal glass (`background: linear-gradient(145deg, rgba(30,36,48,0.88), rgba(20,24,33,0.92)); border: 1px solid rgba(255,255,255,0.16); color: #F0F4F8;`), muted slate text (`#9FB0C7`), and desaturated accents (`#9C8CFF`, `#C4F169`, `#5EEAD4`, `#60A5FA`).
+- Supports `html.dark` and `html.light` (use bright frosted white glass `rgba(255,255,255,0.88)` with `#141821` ink on light mode).
+- **Zero Broken Images Rule:** NEVER emit empty `<img src="">` or unbundled local paths without including the file in `assets/`. Prefer crisp inline `<svg>` artwork or `{{weather-icon}}` (auto-resolved to an inline SVG data URI). Slate also automatically inlines ZIP `assets/` as base64 data URIs and hides failed `<img>` tags.
 - Include `backdrop-filter: blur(22px);` on `main` to opt into automatic frosted wallpaper blur behind the home screen widget.
 - Theme CSS variables injected automatically:
   - `--accent` (widget accent hex)
@@ -138,7 +140,7 @@ Note: `secret` inputs are stored encrypted in Android Keystore and are NEVER exp
 `media-title`, `media-artist`, `media-album`, `media-playing`, `media-progress`, `media-duration`, `media-art`, `notif-count`, `unread-count`
 
 ### Connectivity & Bluetooth
-`wifi-ssid`, `wifi-state`, `cell-type`, `vpn-state`, `data-used`, `bt-device`, `bt-battery`, `earbuds-left`, `earbuds-right`, `earbuds-case`
+`wifi-state`, `wifi-signal`, `network-status`, `cell-type`, `vpn-state`, `is-online`, `bt-device`, `bt-battery`, `earbuds-left`, `earbuds-right`, `earbuds-case`
 
 ### Health & Sensors
 `steps`, `steps-goal`, `steps-pct`, `sleep`, `heart-rate`, `hrv`, `hydration`, `calories`, `light-lux`, `pressure`, `heading`

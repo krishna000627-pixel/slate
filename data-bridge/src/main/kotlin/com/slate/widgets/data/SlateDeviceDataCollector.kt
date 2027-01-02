@@ -179,7 +179,9 @@ object SlateDeviceDataCollector {
             put("temp", tempDisplay)
             put("temp-c", "${weatherTempC}°C")
             put("temp-f", "${weatherTempF}°F")
-            put("weather-condition", cachedWeather?.condition ?: "Partly cloudy")
+            val condStr = cachedWeather?.condition ?: "Partly cloudy"
+            put("weather-condition", condStr)
+            put("weather-icon", weatherIconDataUri(condStr))
             put("humidity", "${cachedWeather?.humidityPct ?: 58}%")
             put("wind", windDisplay)
             put("aqi", "${cachedWeather?.aqi ?: 34}")
@@ -225,16 +227,36 @@ object SlateDeviceDataCollector {
         )
 
         val cssVars = mapOf(
-            "md-primary" to "#A78BFA",
-            "md-secondary" to "#CCFF3F",
+            "md-primary" to "#9C8CFF",
+            "md-secondary" to "#C4F169",
             "md-tertiary" to "#60A5FA",
-            "md-surface" to "#16151E",
-            "md-on-surface" to "#F5F4F8",
-            "wallpaper-primary" to "#46386D",
-            "wallpaper-secondary" to "#232B3A",
-            "wallpaper-tertiary" to "#2F595E"
+            "md-surface" to "#1C2029",
+            "md-on-surface" to "#F0F4F8",
+            "wallpaper-primary" to "#34415E",
+            "wallpaper-secondary" to "#1F2633",
+            "wallpaper-tertiary" to "#264B4F"
         )
 
         return SlateTokenEngine.Snapshot(display, normalized, cssVars)
+    }
+
+    private fun weatherIconDataUri(condition: String): String {
+        val c = condition.lowercase(Locale.ROOT)
+        val svg = when {
+            "thunder" in c || "storm" in c ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M14 30h21a9 9 0 0 0 1-17.9A12 12 0 0 0 13 15a8 8 0 0 0 1 15z" fill="#94A3B8"/><path d="M26 28l-5 9h5l-2 7 8-10h-5l3-6z" fill="#FBBF24"/></svg>"""
+            "rain" in c || "drizzle" in c || "shower" in c ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M14 29h21a9 9 0 0 0 1-17.9A12 12 0 0 0 13 14a8 8 0 0 0 1 15z" fill="#CBD5E1"/><path d="M17 34l-2 6M25 34l-2 6M33 34l-2 6" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"/></svg>"""
+            "snow" in c ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M14 29h21a9 9 0 0 0 1-17.9A12 12 0 0 0 13 14a8 8 0 0 0 1 15z" fill="#E2E8F0"/><circle cx="17" cy="36" r="2.2" fill="#BAE6FD"/><circle cx="25" cy="38" r="2.2" fill="#BAE6FD"/><circle cx="33" cy="35" r="2.2" fill="#BAE6FD"/></svg>"""
+            "overcast" in c || "fog" in c ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M12 31h24a9 9 0 0 0 1-17.9A12 12 0 0 0 14 16a8 8 0 0 0-2 15z" fill="#CBD5E1"/></svg>"""
+            "cloud" in c ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="20" cy="18" r="9" fill="#FCD34D"/><path d="M15 34h20a8 8 0 0 0 1-15.9A10 10 0 0 0 17 20a7 7 0 0 0-2 14z" fill="#F1F5F9"/></svg>"""
+            else ->
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="10" fill="#FCD34D"/><g stroke="#FCD34D" stroke-width="3" stroke-linecap="round"><line x1="24" y1="5" x2="24" y2="10"/><line x1="24" y1="38" x2="24" y2="43"/><line x1="5" y1="24" x2="10" y2="24"/><line x1="38" y1="24" x2="43" y2="24"/><line x1="10.6" y1="10.6" x2="14.1" y2="14.1"/><line x1="33.9" y1="33.9" x2="37.4" y2="37.4"/><line x1="37.4" y1="10.6" x2="33.9" y2="14.1"/><line x1="14.1" y1="33.9" x2="10.6" y2="37.4"/></g></svg>"""
+        }
+        val b64 = android.util.Base64.encodeToString(svg.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+        return "data:image/svg+xml;base64,$b64"
     }
 }

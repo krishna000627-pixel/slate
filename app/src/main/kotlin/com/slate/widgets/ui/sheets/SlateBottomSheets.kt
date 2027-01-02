@@ -244,7 +244,7 @@ fun SendToAiSheet(
 ) {
     val context = LocalContext.current
     var sizeKey by remember { mutableStateOf("4x2") }
-    var useShortUrl by remember { mutableStateOf(true) }
+    var useShortUrl by remember { mutableStateOf(false) }
     val size = WidgetSize.fromKey(sizeKey)
     val promptText = remember(userPrompt, sizeKey, useShortUrl) {
         if (useShortUrl) SlateAiSpecGenerator.buildShortPrompt(userPrompt, size)
@@ -278,8 +278,8 @@ fun SendToAiSheet(
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, null, tint = SlateColors.TextSecondary) }
             }
             Text(
-                if (useShortUrl) "Compact 2-line URL prompt saves tokens. Toggle Offline for full spec."
-                else "Full offline spec included for local AIs without web access.",
+                if (useShortUrl) "Compact 2-line URL prompt (requires AI web access)."
+                else "FULL complete spec included — prevents broken tags, missing icons & dead buttons.",
                 color = SlateColors.TextSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -292,7 +292,7 @@ fun SendToAiSheet(
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf(true to "Short URL", false to "Offline full").forEach { (short, label) ->
+                listOf(false to "Full spec (Best)", true to "Short URL").forEach { (short, label) ->
                     val active = useShortUrl == short
                     Box(
                         modifier = Modifier
@@ -324,13 +324,13 @@ fun SendToAiSheet(
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("READY PROMPT", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall)
-                    Row(
+                        Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(SlateColors.SurfaceSheet)
                             .clickable {
                                 copyAndToast(context, promptText)
-                                onCopied("Copied slate-ai-spec.txt prompt")
+                                onCopied(if (useShortUrl) "Copied short URL prompt" else "Copied FULL Slate AI spec prompt")
                             }
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,

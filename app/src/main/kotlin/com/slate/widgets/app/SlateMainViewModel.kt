@@ -107,6 +107,8 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             val existingById = db.draftDao().getAll().associateBy { it.id }
             val flagshipRefreshIds = setOf(
                 "starter-clock-progress",
+                "starter-battery-ring",
+                "starter-weather-aqi",
                 "starter-now-playing",
                 "starter-habit-counter",
                 "starter-daily-checklist",

@@ -18,7 +18,13 @@ private val SlateDarkColorScheme = darkColorScheme(
     onSurface = SlateColors.TextPrimary,
     surfaceVariant = SlateColors.SurfaceSheet,
     onSurfaceVariant = SlateColors.TextSecondary,
+    surfaceContainerLowest = SlateColors.BgCode,
+    surfaceContainerLow = SlateColors.BgCanvas,
+    surfaceContainer = SlateColors.SurfaceCard,
+    surfaceContainerHigh = SlateColors.SurfaceSheet,
+    surfaceContainerHighest = SlateColors.SurfaceElevated,
     outline = SlateColors.BorderSubtle,
+    outlineVariant = SlateColors.BorderLight,
     error = SlateColors.ErrorRed,
     onError = SlateColors.BgCanvas
 )

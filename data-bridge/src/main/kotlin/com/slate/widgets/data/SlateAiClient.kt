@@ -30,36 +30,57 @@ object SlateAiSpecGenerator {
         """.trimIndent()
     }
 
-    /** Full inline offline spec prompt for local/offline AIs that cannot open URLs. */
+    /** Full inline spec prompt so external/local AIs never miss rules or emit broken tags. */
     fun buildPrompt(userPrompt: String, size: WidgetSize): String {
-        val cleanPrompt = userPrompt.trim().ifBlank { "Calm weather & battery ring widget" }
+        val cleanPrompt = userPrompt.trim().ifBlank { "Frosted glass weather, clock & battery widget" }
         return """
-            # ${BrandConfig.SPEC_FILENAME} — ${BrandConfig.APP_NAME} Widget Builder Spec
-            Build a single ${BrandConfig.FILE_EXT} widget package (ZIP root, no wrapper folder) for:
+            # ${BrandConfig.SPEC_FILENAME} — ${BrandConfig.APP_NAME} Complete Interactive Widget Spec
+            Build a single valid ${BrandConfig.FILE_EXT} widget ZIP archive (all files at ZIP root, NO wrapper folder) for:
             "$cleanPrompt"
             Target default size: ${size.key} (${size.widthDp} × ${size.heightDp} dp)
 
-            Required files at ZIP root:
-            1. ${BrandConfig.MANIFEST_FILE} — format="slate-widget", schemaVersion=1, defaultSize="${size.key}", supportedSizes=["1x1","2x2","4x2","4x4"], permissions=[...]
-            2. ${BrandConfig.HTML_FILE} — SINGLE <main ${BrandConfig.ATTR_ACTION}="block-open"> fragment only.
-               FORBID: <html>, <head>, <body>, <style>, <script>, <link>, <meta>, <title>.
-            3. ${BrandConfig.CSS_FILE} — container-type: size; min-height: 100%; box-sizing: border-box; on main. Use cqmin units, html.dark/html.light, and var(--accent).
-            4. ${BrandConfig.JS_FILE} — classic JS only (no import/export, no setInterval, no localStorage). Persist state via ${BrandConfig.JS_BRIDGE}.setInput(key, value).
-            5. ${BrandConfig.INPUTS_FILE} — Schema-driven setup sheet! Declare up to ${BrandConfig.MAX_INPUTS} inputs using:
-               type: "text" | "number" | "toggle" | "select" | "color" | "date" | "timezone" | "url" | "image" | "list" | "secret".
-               Slate automatically renders the exact setup card for each declared input before adding to Home (plus universal Accent, Card colour Ink/Wallpaper, Size, and Card/Transparent/Image background).
-               Do NOT invent unrelated habit lists on non-habit widgets.
+            ## 1. Required Files at ZIP Root
+            1. ${BrandConfig.MANIFEST_FILE}:
+               {"format":"slate-widget","schemaVersion":1,"id":"slug-id","name":"Widget Name","author":"AI","version":"1.0.0","defaultSize":"${size.key}","supportedSizes":["1x1","2x2","4x2","4x4"],"permissions":["time","battery","weather","local-state"],"refreshMode":"balanced","allowRemix":true,"category":"Utilities","description":"1-line summary","widgetInfo":"Details about data & tap behavior","isMotion":false,"accentHex":"#9C8CFF"}
+            2. ${BrandConfig.HTML_FILE}:
+               - ONE <main ${BrandConfig.ATTR_ACTION}="block-open"> fragment ONLY.
+               - STRICTLY FORBIDDEN: <html>, <head>, <body>, <style>, <script>, <link>, <meta>, <title>.
+               - NEVER emit empty <img src="">, unbundled local paths (unless you include the image in assets/), or remote HTTP image links that break offline.
+               - Prefer crisp inline <svg> icons OR `{{weather-icon}}` (Slate resolves it to an inline SVG data URI).
+            3. ${BrandConfig.CSS_FILE}:
+               - Put `container-type: size; height: 100%; width: 100%; min-height: 100%; box-sizing: border-box;` on `main`.
+               - Design for **LCD & Daylight clarity** (NOT harsh pure black `#000`):
+                 Use layered Slate Charcoal glass (`linear-gradient(145deg, rgba(30,36,48,0.88), rgba(20,24,33,0.92))`), subtle top-lit border (`1px solid rgba(255,255,255,0.16)`), soft shadows, off-white text (`#F0F4F8` / `#9FB0C7`), and `backdrop-filter: blur(22px);` on `main`.
+               - Support `html.light` with crisp bright glass (`rgba(255,255,255,0.88)`, `#141821` ink).
+               - Put `min-width: 0; overflow: hidden;` on flex/grid children. Use `clamp(minPx, Ncqmin, maxPx)` and `@container (max-width: 190px)` so `2×2` (`160×160 dp`) never clips or collides.
+            4. ${BrandConfig.JS_FILE}:
+               - Classic JS ONLY. FORBIDDEN: `import`/`export`, `setInterval`, `localStorage`, `sessionStorage`.
+               - **CRITICAL — Interactive tap counting MUST update DOM immediately AND persist!**
+                 Read initial value with `${BrandConfig.JS_BRIDGE}.getInput(key, fallback)`.
+                 On click: call `if (e) e.stopPropagation();`, update your local variable, re-render the DOM element IMMEDIATELY (0ms feedback), AND call `${BrandConfig.JS_BRIDGE}.setInput(key, value)` to save to Room.
+                 Always add `type="button"` to `<button>` elements.
+            5. ${BrandConfig.INPUTS_FILE}:
+               - Schema-driven Pre-Add Setup Sheet (max ${BrandConfig.MAX_INPUTS} inputs). Only declare inputs relevant to this widget:
+                 `{"inputs":[{"key":"title","label":"Title","type":"text","defaultValue":"My Widget","description":"Shown at top."}]}`
+               - Allowed types: `text` | `number` | `toggle` | `select` (with `options`) | `color` | `date` | `timezone` | `url` | `image` | `list` | `secret`.
+               - Use key `count` for habit/tap counters, `spent` + `budget` for finance trackers, `items` + `done_mask` for checklists so Home-screen taps also auto-increment cleanly.
 
-            Interactive state & JS rule:
-            - Make buttons, toggles, checklists & counters ACTUALLY work via `${BrandConfig.JS_BRIDGE}.setInput(key, value)` and read with `${BrandConfig.JS_BRIDGE}.getInput(key, fallback)`.
+            ## 2. Exact Working Live Tokens (`{{token}}`)
+            - Time: `{{time}}`, `{{time-12h}}`, `{{time-24h}}`, `{{date}}`, `{{day}}`, `{{day-short}}`, `{{month-short}}`, `{{year}}`, `{{day-progress-pct}}`, `{{next-alarm}}`
+            - Calendar: `{{next-event}}`, `{{next-event-time}}`, `{{events-today}}`, `{{free-until}}`, `{{agenda-1}}`..`{{agenda-4}}`
+            - Battery & Device: `{{battery}}`, `{{battery-pct}}`, `{{battery-state}}`, `{{battery-temp}}`, `{{charging}}`, `{{storage-used}}`, `{{storage-pct}}`, `{{ram-used}}`, `{{ram-total}}`, `{{ram-pct}}`, `{{device-model}}`, `{{os-version}}`, `{{uptime}}`
+            - Weather: `{{temp}}`, `{{temp-c}}`, `{{temp-f}}`, `{{weather-condition}}`, `{{weather-icon}}` (inline SVG data URI), `{{humidity}}`, `{{wind}}`, `{{aqi}}`, `{{aqi-label}}`, `{{city}}`, `{{uv-index}}`
+            - Network & BT: `{{wifi-state}}`, `{{wifi-signal}}`, `{{network-status}}`, `{{cell-type}}`, `{{vpn-state}}`, `{{is-online}}`, `{{bt-device}}`, `{{bt-battery}}`
+            - Media & Alerts: `{{media-title}}`, `{{media-artist}}`, `{{media-playing}}`, `{{media-progress}}`, `{{media-duration}}`, `{{notif-count}}`
+            - Health: `{{steps}}`, `{{steps-goal}}`, `{{steps-pct}}`, `{{sleep}}`, `{{heart-rate}}`, `{{calories}}`
+            - CSS float vars (0.0–1.0): `var(--battery)`, `var(--day-progress)`, `var(--storage)`, `var(--ram)`, `var(--steps)`, `var(--media)`, `var(--accent)`
+            - JS bridge: `${BrandConfig.JS_BRIDGE}.data["kebab-key"]`, `${BrandConfig.JS_BRIDGE}.getInput(k, fb)`, `${BrandConfig.JS_BRIDGE}.setInput(k, v)`, `${BrandConfig.JS_BRIDGE}.action(name)`
 
-            Responsive layout guardrails (MUST fit 2×2, 4×2, and 4×4 cleanly):
-            - Always add `min-width: 0; overflow: hidden;` on flex/grid children.
-            - Use `clamp(minPx, Ncqmin, maxPx)` so text never overlaps headers or clips numbers at 2×2 (`160×160 dp`).
-            - Use `@container (max-width: 190px)` to hide secondary labels in compact 2×2 slots.
+            ## 3. Built-in Actions (`data-slate-action`)
+            `block-open` | `refresh` | `play-pause` | `next` | `previous` | `torch` | `open-url` | `open-app:<pkg>` | `text-input:<key>` | `broadcast:<name>`
 
-            Image backgrounds: Add rich backgrounds with `assets/bg.png` (inside ZIP), CSS `background-image: url('{{input.bg_image}}')` (`type: "image"` input), or inline SVG artwork with a dark readability scrim.
-            No third-party brand names. Output each file clearly labeled so I can save it as a ${BrandConfig.FILE_EXT} archive.
+            Output each file cleanly labeled (`manifest.json`, `widget.html`, `widget.css`, `widget.js`, `inputs.json`) with zero placeholders, zero broken images, and zero third-party brand names.
+            Full docs: https://krishna000627-pixel.github.io/slate/llms-full.txt
         """.trimIndent()
     }
 }

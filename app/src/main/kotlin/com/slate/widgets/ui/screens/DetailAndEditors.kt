@@ -1521,7 +1521,7 @@ fun SettingsScreen(
         ) {
             Text("Units & Display", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("OLED Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                Text("Slate Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
                 Switch(checked = prefs.darkMode, onCheckedChange = onToggleDarkMode)
             }
             HorizontalDivider(color = SlateColors.BorderSubtle)
