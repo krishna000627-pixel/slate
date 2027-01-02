@@ -136,6 +136,9 @@ abstract class BaseSlateWidgetProvider(private val sizeKey: String) : AppWidgetP
                 val widthPx = (widthDp * density).toInt().coerceIn(120, 1080)
                 val heightPx = (heightDp * density).toInt().coerceIn(120, 1080)
 
+                if (!SlateWebViewSnapshotter.shouldRender("w-$appWidgetId", draftPkg, snapshot, sizeKey)) {
+                    return@launch
+                }
                 val captured = SlateWebViewSnapshotter.captureBitmap(
                     context = appCtx,
                     pkg = draftPkg,

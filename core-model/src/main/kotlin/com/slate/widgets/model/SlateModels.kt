@@ -1,6 +1,8 @@
 package com.slate.widgets.model
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 @Serializable
 data class SlateManifest(
@@ -8,8 +10,8 @@ data class SlateManifest(
     val schemaVersion: Int = 1,
     val id: String,
     val name: String,
-    val author: String = "",
-    val authorHandle: String = "@local",
+    val author: String = "You",
+    val authorHandle: String = "",
     val version: String = "1.0.0",
     val defaultSize: String = "4x2",
     val supportedSizes: List<String> = listOf("1x1", "2x2", "4x2", "4x4"),
@@ -45,6 +47,8 @@ data class SlateInputDefinition(
     val key: String,
     val label: String,
     val type: InputType = InputType.text,
+    @OptIn(ExperimentalSerializationApi::class)
+    @JsonNames("default", "defaultValue")
     val defaultValue: String = "",
     val description: String = "",
     val options: List<String> = emptyList(),
@@ -70,7 +74,7 @@ data class SlateWidgetPackage(
     val isPinned: Boolean = false,
     val isFavorite: Boolean = false,
     val verifiedCreator: Boolean = false,
-    val followersLabel: String = "1.2k",
+    val followersLabel: String = "",
     val primaryInputKey: String? = null
 )
 
@@ -91,8 +95,8 @@ data class SlateCollection(
     val id: String,
     val title: String,
     val description: String,
-    val creatorName: String = "Slate Team",
-    val creatorHandle: String = "@slate",
+    val creatorName: String = "You",
+    val creatorHandle: String = "",
     val accentHex: String = "#A78BFA",
     val backdropStartHex: String = "#46386D",
     val backdropMidHex: String = "#232B3A",

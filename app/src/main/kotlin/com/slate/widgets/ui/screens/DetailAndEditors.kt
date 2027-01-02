@@ -252,7 +252,11 @@ fun WidgetDetailScreen(
                             Icon(Icons.Rounded.Verified, null, tint = SlateColors.AccentLime, modifier = Modifier.size(15.dp))
                         }
                     }
-                    Text("${widget.manifest.authorHandle} · ${widget.followersLabel} followers", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    val updatedLabel = remember(widget.updatedAtMillis) {
+                        java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
+                            .format(java.util.Date(widget.updatedAtMillis))
+                    }
+                    Text("${widget.manifest.category} · Updated $updatedLabel", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Box(
                     modifier = Modifier
@@ -262,7 +266,7 @@ fun WidgetDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        if (following) "Following" else "Follow",
+                        if (following) "Pinned" else "Bookmark",
                         color = if (following) SlateColors.TextPrimary else SlateColors.OnLavender,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold

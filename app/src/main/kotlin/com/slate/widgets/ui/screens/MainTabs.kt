@@ -443,7 +443,7 @@ fun ExploreScreen(
 
         item {
             SegmentedPill(
-                options = listOf("Featured", "New", "Following"),
+                options = listOf("Featured", "New", "Favorites"),
                 selectedIndex = feedTab,
                 onSelect = { feedTab = it }
             )
@@ -677,8 +677,8 @@ fun CollectionDetailScreen(
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Made by", color = SlateColors.TextSecondary, fontSize = 11.sp)
-                                Text("${collection.creatorName}  ${collection.creatorHandle}", color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                                Text("Collection", color = SlateColors.TextSecondary, fontSize = 11.sp)
+                                Text(if (collection.creatorHandle.isNotBlank()) "${collection.creatorName}  ${collection.creatorHandle}" else collection.creatorName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
                             }
                             Icon(Icons.Rounded.ChevronRight, null, tint = SlateColors.TextSecondary)
                         }

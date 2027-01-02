@@ -7,6 +7,9 @@ import com.slate.widgets.model.SlateManifest
 import com.slate.widgets.model.SlateWidgetPackage
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -60,13 +63,20 @@ object SlateZipCodec {
 
     fun importWidget(input: InputStream): Result<SlateWidgetPackage> = runCatching {
         val entries = mutableMapOf<String, ByteArray>()
+        val maxEntries = 64
+        val maxCodeBytes = 512 * 1024
+        val maxAssetBytes = 5 * 1024 * 1024
         ZipInputStream(input.buffered()).use { zis ->
             var entry: ZipEntry? = zis.nextEntry
-            while (entry != null) {
+            var count = 0
+            while (entry != null && count < maxEntries) {
                 if (!entry.isDirectory) {
                     val safeName = entry.name.replace('\\', '/').trimStart('/')
                     if (!safeName.contains("..")) {
-                        entries[safeName] = zis.readBytes()
+                        val isAsset = safeName.startsWith("${BrandConfig.ASSETS_DIR}/") || safeName == BrandConfig.PREVIEW_FILE
+                        val cap = if (isAsset) maxAssetBytes else maxCodeBytes
+                        entries[safeName] = readBounded(zis, cap, safeName)
+                        count++
                     }
                 }
                 zis.closeEntry()
@@ -84,7 +94,20 @@ object SlateZipCodec {
 
         val manifest = json.decodeFromString<SlateManifest>(manifestRaw)
         val inputsSchema = if (!inputsRaw.isNullOrBlank()) {
-            json.decodeFromString<SlateInputsSchema>(inputsRaw)
+            when (val el = json.parseToJsonElement(inputsRaw)) {
+                is JsonArray -> SlateInputsSchema(
+                    inputs = json.decodeFromJsonElement(el)
+                )
+                is JsonObject -> {
+                    val arr = el["inputs"]
+                    if (arr is JsonArray) {
+                        SlateInputsSchema(inputs = json.decodeFromJsonElement(arr))
+                    } else {
+                        json.decodeFromJsonElement<SlateInputsSchema>(el)
+                    }
+                }
+                else -> SlateInputsSchema()
+            }
         } else SlateInputsSchema()
 
         val assets = entries
@@ -140,5 +163,21 @@ object SlateZipCodec {
         zos.putNextEntry(ZipEntry(name))
         zos.write(bytes)
         zos.closeEntry()
+    }
+
+    private fun readBounded(input: InputStream, maxBytes: Int, entryName: String): ByteArray {
+        val baos = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = input.read(buf)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) {
+                error("ZIP entry '$entryName' exceeds safety limit (${maxBytes / 1024} KB).")
+            }
+            baos.write(buf, 0, read)
+        }
+        return baos.toByteArray()
     }
 }

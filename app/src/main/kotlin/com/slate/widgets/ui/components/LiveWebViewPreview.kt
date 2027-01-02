@@ -7,7 +7,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -16,7 +15,7 @@ import com.slate.widgets.engine.SlateHtmlRenderer
 import com.slate.widgets.model.SlateWidgetPackage
 
 /**
- * Real live sandboxed WebView preview rendering actual widget HTML/CSS/JS + live {{tokens}}.
+ * Live sandboxed WebView preview rendering actual widget HTML/CSS/JS + live {{tokens}}.
  * Re-renders whenever the widget source, inputs, accent, or snapshot hash changes.
  */
 @SuppressLint("SetJavaScriptEnabled")
@@ -42,8 +41,6 @@ fun SlateLiveWebViewPreview(
         SlateHtmlRenderer.assembleDocument(widget, snapshot, darkMode)
     }
 
-    var webViewRef: WebView? = remember { null }
-
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -56,6 +53,7 @@ fun SlateLiveWebViewPreview(
                 settings.allowContentAccess = false
                 settings.domStorageEnabled = false
                 settings.databaseEnabled = false
+                settings.textZoom = 100
                 settings.useWideViewPort = false
                 settings.loadWithOverviewMode = false
                 webViewClient = WebViewClient()
@@ -81,22 +79,21 @@ fun SlateLiveWebViewPreview(
                 )
                 tag = htmlDoc.hashCode()
                 loadDataWithBaseURL(null, htmlDoc, "text/html", "UTF-8", null)
-                webViewRef = this
             }
         },
         update = { webView ->
-            webViewRef = webView
             val nextTag = htmlDoc.hashCode()
             if (webView.tag != nextTag) {
                 webView.tag = nextTag
                 webView.loadDataWithBaseURL(null, htmlDoc, "text/html", "UTF-8", null)
             }
+        },
+        onRelease = { webView ->
+            runCatching {
+                webView.stopLoading()
+                webView.removeJavascriptInterface("SlateNativeBridge")
+                webView.destroy()
+            }
         }
     )
-
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { webViewRef?.destroy() }
-        }
-    }
 }

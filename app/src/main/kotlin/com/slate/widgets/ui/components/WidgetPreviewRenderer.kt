@@ -1,6 +1,11 @@
 package com.slate.widgets.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -60,13 +65,41 @@ fun SlateWidgetPreview(
     compact: Boolean = false
 ) {
     val accent = parseHexColor(widget.inputValues["accent"] ?: widget.manifest.accentHex)
+    val previewBitmap = remember(widget.manifest.id, widget.previewPng) {
+        widget.previewPng?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+        }
+    }
+    if (previewBitmap != null) {
+        Image(
+            bitmap = previewBitmap,
+            contentDescription = widget.manifest.name,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+                .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(if (compact) 14.dp else 20.dp))
+        )
+        return
+    }
+
     when (widget.manifest.id) {
+        "starter-clock-progress" -> HorizonClockPreview(snapshot, accent, compact, modifier)
         "starter-battery-ring" -> BatteryRingPreview(snapshot, accent, compact, modifier)
         "starter-weather-aqi" -> WeatherGlassPreview(snapshot, compact, modifier)
         "starter-now-playing" -> WavyMediaPreview(snapshot, accent, compact, modifier)
         "starter-habit-counter" -> HabitCounterPreview(widget, compact, modifier)
         "starter-daily-checklist" -> ChecklistPreview(widget, compact, modifier)
-        else -> HorizonClockPreview(snapshot, accent, compact, modifier)
+        else -> if (!compact) {
+            SlateLiveWebViewPreview(
+                widget = widget,
+                snapshot = snapshot,
+                modifier = modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(20.dp))
+            )
+        } else {
+            CustomWidgetCompactCard(widget, accent, modifier)
+        }
     }
 }
 
@@ -421,5 +454,42 @@ private fun ChecklistPreview(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CustomWidgetCompactCard(
+    widget: SlateWidgetPackage,
+    accent: Color,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            widget.manifest.defaultSize.uppercase(),
+            color = accent,
+            fontFamily = SlateMonoFont,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            widget.manifest.name,
+            color = SlateColors.TextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            maxLines = 2
+        )
+        Text(
+            widget.manifest.category,
+            color = SlateColors.TextMuted,
+            fontSize = 8.sp,
+            maxLines = 1
+        )
     }
 }

@@ -20,7 +20,7 @@ object SlateStarterCatalog {
                 id = "starter-clock-progress",
                 name = "Horizon Clock",
                 author = "Slate Originals",
-                authorHandle = "@slate",
+                authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
                 permissions = listOf("time", "local-state"),
@@ -205,7 +205,7 @@ object SlateStarterCatalog {
                 id = "starter-now-playing",
                 name = "Wavy Player",
                 author = "Slate Originals",
-                authorHandle = "@slate",
+                authorHandle = "",
                 defaultSize = "4x2",
                 supportedSizes = listOf("4x1", "4x2"),
                 permissions = listOf("media", "notifications"),
@@ -313,7 +313,7 @@ object SlateStarterCatalog {
                 id = "starter-daily-checklist",
                 name = "Focus Checklist",
                 author = "Slate Originals",
-                authorHandle = "@slate",
+                authorHandle = "",
                 defaultSize = "4x4",
                 supportedSizes = listOf("2x2", "4x2", "4x4"),
                 permissions = listOf("local-state", "calendar"),
@@ -367,7 +367,185 @@ object SlateStarterCatalog {
             primaryInputKey = "item_1",
             verifiedCreator = true,
             followersLabel = "11.5k"
+        )        ,
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-retro-weather",
+                name = "Retro Weather Station",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("weather", "battery", "time", "steps"),
+                category = "Weather",
+                description = "CRT-styled weather readout with pixel icon, battery ring, and day-progress bar.",
+                widgetInfo = "Displays live temperature, condition, battery level, and steps inside a phosphor-lime retro CRT frame with a one-tap SYNC button.",
+                isMotion = false,
+                badges = listOf("Retro", "Live"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """
+                <main class="rw" data-slate-action="block-open">
+                  <div class="rw-head">
+                    <span class="rw-tag">● WX-STATION</span>
+                    <span class="rw-time">{{time}} · {{date}}</span>
+                  </div>
+                  <div class="rw-mid">
+                    <div>
+                      <div class="rw-temp">{{temp}}</div>
+                      <div class="rw-cond">{{weather-condition}}</div>
+                    </div>
+                    <div class="rw-ring"><span>{{battery-pct}}</span></div>
+                  </div>
+                  <div class="rw-bar"><div></div></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.rw {
+                  container-type: size; min-height: 100%; height: 100%; box-sizing: border-box;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                  padding: 6cqmin; border-radius: 18px;
+                  background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), #0B0A10;
+                  border: 1.5px solid #2B2938; color: #F5F4F8; font-family: ui-monospace, monospace;
+                }
+                .rw-head { display: flex; justify-content: space-between; font-size: clamp(9px, 5.5cqmin, 12px); color: #8E8AA3; }
+                .rw-tag { color: #CCFF3F; font-weight: 700; letter-spacing: .1em; }
+                .rw-mid { display: flex; justify-content: space-between; align-items: center; }
+                .rw-temp { font-size: clamp(22px, 22cqmin, 42px); font-weight: 800; line-height: 1; }
+                .rw-cond { font-size: clamp(9px, 6cqmin, 12px); color: #A78BFA; text-transform: uppercase; margin-top: 4px; }
+                .rw-ring {
+                  width: clamp(48px, 34cqmin, 72px); height: clamp(48px, 34cqmin, 72px); border-radius: 999px;
+                  display: grid; place-items: center; font-weight: 800; font-size: clamp(10px, 7cqmin, 14px);
+                  background: radial-gradient(closest-side, #0B0A10 78%, transparent 80%), conic-gradient(#CCFF3F calc(clamp(0, var(--battery, .8), 1) * 1turn), #1C1B26 0);
+                }
+                .rw-bar { height: 5px; border-radius: 999px; background: #1C1B26; overflow: hidden; }
+                .rw-bar > div { height: 100%; width: calc(clamp(0, var(--day-progress, .5), 1) * 100%); background: #CCFF3F; }
+            """.trimIndent(),
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        ),
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-pomodoro",
+                name = "Tempo Focus Timer",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2"),
+                permissions = listOf("time", "local-state"),
+                category = "Focus",
+                description = "High-contrast 25-minute deep focus timer with electric lime session pill.",
+                widgetInfo = "Tactile Pomodoro session block designed for zero distraction on OLED home screens.",
+                isMotion = false,
+                badges = listOf("Focus"),
+                accentHex = "#CCFF3F"
+            ),
+            html = """
+                <main class="tm" data-slate-action="block-open">
+                  <div class="tm-top"><span>tempo.</span><span class="tm-date">{{date}}</span></div>
+                  <div class="tm-row">
+                    <div class="tm-left"><small>● DEEP FOCUS</small><strong>25:00</strong></div>
+                    <div class="tm-pill"><b>00</b><span>/04 sessions</span></div>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.tm {
+                  container-type: size; min-height: 100%; height: 100%; box-sizing: border-box;
+                  display: flex; flex-direction: column; justify-content: space-between;
+                  padding: 6cqmin; border-radius: 18px; background: #0E0D14; border: 1px solid #2B2938; color: #F5F4F8;
+                }
+                .tm-top { display: flex; justify-content: space-between; font-size: clamp(10px, 6cqmin, 13px); font-weight: 700; }
+                .tm-date { color: #8E8AA3; font-family: ui-monospace, monospace; font-weight: 500; }
+                .tm-row { display: flex; gap: 4cqmin; align-items: stretch; }
+                .tm-left { flex: 1.3; background: #16151E; border-radius: 14px; padding: 4cqmin; border: 1px solid #2B2938; }
+                .tm-left small { display: block; color: #CCFF3F; font-size: 9px; letter-spacing: .08em; }
+                .tm-left strong { display: block; font-size: clamp(20px, 18cqmin, 34px); font-family: ui-monospace, monospace; margin-top: 2px; }
+                .tm-pill { flex: 1; background: #CCFF3F; color: #0B0A10; border-radius: 14px; padding: 4cqmin; display: flex; flex-direction: column; justify-content: center; }
+                .tm-pill b { font-size: clamp(18px, 16cqmin, 30px); font-family: ui-monospace, monospace; line-height: 1; }
+                .tm-pill span { font-size: 10px; opacity: .75; margin-top: 2px; }
+            """.trimIndent(),
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        ),
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-world-clocks",
+                name = "World Clocks Strip",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("4x1", "4x2"),
+                permissions = listOf("time"),
+                category = "Time",
+                description = "Clean 3-city clock strip for Indore, Tokyo, and New York.",
+                widgetInfo = "Side-by-side tabular monospace clocks ideal for travel or remote collaboration.",
+                isMotion = false,
+                badges = listOf("Minimal"),
+                accentHex = "#A78BFA"
+            ),
+            html = """
+                <main class="wc" data-slate-action="block-open">
+                  <div class="wc-col"><small>LOCAL</small><b>{{time}}</b><span>IST</span></div>
+                  <div class="wc-col"><small>TOKYO</small><b>+3h30</b><span>JST</span></div>
+                  <div class="wc-col"><small>NEW YORK</small><b>-10h30</b><span>EST</span></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.wc {
+                  container-type: size; min-height: 100%; height: 100%; box-sizing: border-box;
+                  display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqmin; padding: 5cqmin;
+                  border-radius: 18px; background: #121119; border: 1px solid #2B2938; color: #F5F4F8;
+                }
+                .wc-col { background: #191824; border-radius: 14px; padding: 4cqmin; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #2B2938; }
+                .wc-col small { font-size: 9px; color: #A78BFA; letter-spacing: .1em; font-weight: 700; }
+                .wc-col b { font-size: clamp(13px, 10cqmin, 20px); font-family: ui-monospace, monospace; }
+                .wc-col span { font-size: 9px; color: #6F6C80; }
+            """.trimIndent(),
+            js = "",
+            inputsSchema = SlateInputsSchema()
+        ),
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-device-pulse",
+                name = "Device Pulse",
+                author = "Built-in",
+                authorHandle = "",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2", "4x4"),
+                permissions = listOf("battery", "device"),
+                category = "Utilities",
+                description = "Compact telemetry tile for battery, storage, and memory health.",
+                widgetInfo = "Reads live local battery percentage, storage bar, and RAM bar with zero background polling.",
+                isMotion = false,
+                badges = listOf("Telemetry"),
+                accentHex = "#60A5FA"
+            ),
+            html = """
+                <main class="dp" data-slate-action="refresh">
+                  <div class="dp-cell"><small>BATTERY</small><b>{{battery-pct}}</b><i class="b1"></i></div>
+                  <div class="dp-cell"><small>STORAGE</small><b>{{storage-free}}</b><i class="b2"></i></div>
+                  <div class="dp-cell"><small>STEPS</small><b>{{steps}}</b><i class="b3"></i></div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.dp {
+                  container-type: size; min-height: 100%; height: 100%; box-sizing: border-box;
+                  display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqmin; padding: 5cqmin;
+                  border-radius: 18px; background: #0B0A10; border: 1px solid #2B2938; color: #F5F4F8;
+                }
+                .dp-cell { background: #16151E; border-radius: 14px; padding: 4cqmin; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #2B2938; }
+                .dp-cell small { font-size: 9px; color: #8E8AA3; letter-spacing: .1em; }
+                .dp-cell b { font-size: clamp(13px, 11cqmin, 22px); font-family: ui-monospace, monospace; }
+                .dp-cell i { display: block; height: 4px; border-radius: 999px; background: #60A5FA; }
+                .dp-cell i.b1 { background: #CCFF3F; width: calc(clamp(0, var(--battery, .75), 1) * 100%); }
+                .dp-cell i.b2 { background: #60A5FA; width: calc(clamp(0, var(--storage, .55), 1) * 100%); }
+                .dp-cell i.b3 { background: #A78BFA; width: calc(clamp(0, var(--steps, .4), 1) * 100%); }
+            """.trimIndent(),
+            js = "",
+            inputsSchema = SlateInputsSchema()
         )
+
     )
 
     val curatedCollections: List<SlateCollection> = listOf(
@@ -375,8 +553,8 @@ object SlateStarterCatalog {
             id = "col-slate-originals",
             title = "Slate Originals",
             description = "Reference OLED widgets tuned for battery life and responsive resizing.",
-            creatorName = "Slate Team",
-            creatorHandle = "@slate",
+            creatorName = "Built-in",
+            creatorHandle = "",
             accentHex = "#A78BFA",
             backdropStartHex = "#46386D",
             backdropMidHex = "#232B3A",
@@ -389,8 +567,8 @@ object SlateStarterCatalog {
             id = "col-almost-nothing",
             title = "Almost Nothing",
             description = "Ultra-calm dark monochrome surfaces that vanish into OLED screens.",
-            creatorName = "Kaito UI",
-            creatorHandle = "@kaito",
+            creatorName = "Built-in",
+            creatorHandle = "",
             accentHex = "#CCFF3F",
             backdropStartHex = "#1D1C26",
             backdropMidHex = "#121319",
@@ -403,8 +581,8 @@ object SlateStarterCatalog {
             id = "col-interactive",
             title = "Interactive Widgets",
             description = "Single-tap controls for music, checklists, and fast habit logging.",
-            creatorName = "Nora Chen",
-            creatorHandle = "@norachen",
+            creatorName = "Built-in",
+            creatorHandle = "",
             accentHex = "#60A5FA",
             backdropStartHex = "#273A5C",
             backdropMidHex = "#1D1E31",
@@ -417,8 +595,8 @@ object SlateStarterCatalog {
             id = "col-focus-timers",
             title = "Focus & Wellness",
             description = "Ambient progress bars, hydration counters, and calm daily agendas.",
-            creatorName = "Devon Park",
-            creatorHandle = "@devonp",
+            creatorName = "Built-in",
+            creatorHandle = "",
             accentHex = "#4ADE80",
             backdropStartHex = "#19382C",
             backdropMidHex = "#162028",
@@ -426,6 +604,21 @@ object SlateStarterCatalog {
             tags = listOf("Health", "Focus"),
             featuredHeroIds = listOf("starter-habit-counter", "starter-weather-aqi", "starter-daily-checklist"),
             widgetIds = listOf("starter-habit-counter", "starter-weather-aqi", "starter-daily-checklist")
+        )
+,
+        SlateCollection(
+            id = "col-retro-telemetry",
+            title = "Retro & Telemetry",
+            description = "CRT phosphor weather stations, world clocks, and live device vitals.",
+            creatorName = "Built-in",
+            creatorHandle = "",
+            accentHex = "#CCFF3F",
+            backdropStartHex = "#1B2618",
+            backdropMidHex = "#12131B",
+            backdropEndHex = "#241E35",
+            tags = listOf("Retro", "CRT", "Telemetry"),
+            featuredHeroIds = listOf("starter-retro-weather", "starter-pomodoro", "starter-device-pulse"),
+            widgetIds = listOf("starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
         )
     )
 
