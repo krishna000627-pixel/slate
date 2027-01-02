@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -101,7 +102,14 @@ private fun SlateAppRoot(
     onConsumeImportUri: () -> Unit
 ) {
     val context = LocalContext.current
-    val prefs by vm.preferences.collectAsState()
+    val loadedPrefs by vm.preferencesLoaded.collectAsState()
+    if (loadedPrefs == null) {
+        SlateTheme(darkTheme = true) {
+            Box(modifier = Modifier.fillMaxSize().background(SlateColors.BgCanvas))
+        }
+        return
+    }
+    val prefs = loadedPrefs!!
     val widgets by vm.allWidgets.collectAsState()
     val collections by vm.collections.collectAsState()
     val snapshot by vm.snapshot.collectAsState()

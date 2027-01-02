@@ -90,6 +90,7 @@ object SlateTokenEngine {
               ${BrandConfig.JS_BRIDGE} = {
             $camelBody  data: _data,
                 inputs: _inputs,
+                input: _inputs,
                 getInput: function(key, fallback) {
                   return Object.prototype.hasOwnProperty.call(_inputs, key) ? _inputs[key] : (fallback ?? "");
                 },

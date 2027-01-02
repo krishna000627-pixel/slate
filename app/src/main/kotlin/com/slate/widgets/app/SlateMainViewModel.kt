@@ -61,6 +61,10 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     private val vault = app.secretVault
     private val aiClient = app.aiClient
 
+    val preferencesLoaded: StateFlow<UserPreferences?> = prefsStore.preferences
+        .map<UserPreferences, UserPreferences?> { it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val preferences: StateFlow<UserPreferences> = prefsStore.preferences
         .stateIn(viewModelScope, SharingStarted.Eagerly, UserPreferences())
 
