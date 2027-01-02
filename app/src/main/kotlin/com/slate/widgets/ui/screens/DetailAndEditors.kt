@@ -906,7 +906,12 @@ fun VisualEditorScreen(
             versions = versions,
             onDismiss = { showHistorySheet = false },
             onRestore = { snap ->
-                pushEdit(draft.copy(html = snap.html, css = snap.css, js = snap.js))
+                val restored = draft.copy(html = snap.html, css = snap.css, js = snap.js)
+                pushEdit(restored)
+                // Auto-save restored version to Room & Home screen immediately
+                onSave(restored)
+                lastSaved = restored
+                showHistorySheet = false
             }
         )
     }

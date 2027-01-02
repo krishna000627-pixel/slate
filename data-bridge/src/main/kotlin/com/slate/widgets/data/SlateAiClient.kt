@@ -79,6 +79,16 @@ object SlateAiSpecGenerator {
             ## 3. Built-in Actions (`data-slate-action`)
             `block-open` | `refresh` | `play-pause` | `next` | `previous` | `torch` | `open-url` | `open-app:<pkg>` | `text-input:<key>` | `broadcast:<name>`
 
+            ## 4. Images, Linter & Pre-Delivery Rules (CRITICAL)
+            - **Default for text-only AIs:** Build a layered inline `<svg>` background directly inside `<main>` (zero external URLs, zero empty `src=""`).
+            - **For real/painterly backgrounds:** Crop to `2:1` for `4x2` (`640×320` px, zero watermarks), compress as **progressive JPEG (`quality=75`, `< 25 KB` raw / `< 35 KB` base64)**, and embed directly as `<img src="data:image/jpeg;base64,..." alt="" aria-hidden="true" />` in `widget.html` with a CSS gradient scrim. **DO NOT rely on `assets/` relative paths.**
+            - Put `data-slate-block-id="unique-id"` on top-level elements inside `<main>`.
+            - In `inputs.json`, ALL `defaultValue` fields MUST be **strings** (e.g., `"true"`, `"false"`, `"C"`, `"#F4A6BE"`).
+            - Max **10** `data-slate-action` tap targets (excluding `block-open`). No `http://`, no API keys, no forbidden tags/JS.
+            - Keep `{}` / `()` / `[]` balanced in CSS/JS — never write an unmatched `"{{"` literal in JS (use `String.fromCharCode(123, 123)`).
+            - Verify files sit at ZIP root, JSON parses cleanly, balanced braces, `< 40 KB` total ZIP.
+            - If your platform blocks `.slate` uploads, deliver `.zip` and tell the user to rename `.zip` → `.slate`. If you cannot zip files, output each file cleanly labeled with inline `<svg>` artwork.
+
             Output each file cleanly labeled (`manifest.json`, `widget.html`, `widget.css`, `widget.js`, `inputs.json`) with zero placeholders, zero broken images, and zero third-party brand names.
             Full docs: https://krishna000627-pixel.github.io/slate/llms-full.txt
         """.trimIndent()

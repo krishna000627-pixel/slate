@@ -114,18 +114,49 @@ object SlateZipCodec {
             .filterKeys { it.startsWith("${BrandConfig.ASSETS_DIR}/") }
             .mapKeys { it.key.removePrefix("${BrandConfig.ASSETS_DIR}/") }
 
+        // Auto-inline assets/* into html/css as base64 data URIs so imported artwork
+        // survives Room persistence (Room DraftEntity does not store raw asset blobs).
+        val inlinedHtml = inlineAssetsToDataUris(html, assets)
+        val inlinedCss = inlineAssetsToDataUris(css, assets)
+
         val defaultValues = inputsSchema.inputs.associate { it.key to it.defaultValue }
 
         SlateWidgetPackage(
             manifest = manifest,
-            html = html,
-            css = css,
+            html = inlinedHtml,
+            css = inlinedCss,
             js = js,
             inputsSchema = inputsSchema,
             inputValues = defaultValues,
             assets = assets,
             previewPng = entries[BrandConfig.PREVIEW_FILE]
         )
+    }
+
+    private fun inlineAssetsToDataUris(source: String, assets: Map<String, ByteArray>): String {
+        if (assets.isEmpty() || source.isBlank()) return source
+        var out = source
+        assets.forEach { (rawName, bytes) ->
+            if (bytes.isEmpty()) return@forEach
+            val lower = rawName.lowercase()
+            val mime = when {
+                lower.endsWith(".svg") -> "image/svg+xml"
+                lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
+                lower.endsWith(".webp") -> "image/webp"
+                lower.endsWith(".gif") -> "image/gif"
+                else -> "image/png"
+            }
+            val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+            val dataUri = "data:$mime;base64,$b64"
+            val clean = rawName.removePrefix("/")
+            val base = clean.substringAfterLast('/')
+            out = out.replace("${BrandConfig.ASSETS_DIR}/$clean", dataUri)
+            out = out.replace("./${BrandConfig.ASSETS_DIR}/$clean", dataUri)
+            if (base != clean && base.length >= 4) {
+                out = out.replace("${BrandConfig.ASSETS_DIR}/$base", dataUri)
+            }
+        }
+        return out
     }
 
     /** Exports all drafts (non-secret) into a `.slate-backup.zip`. */

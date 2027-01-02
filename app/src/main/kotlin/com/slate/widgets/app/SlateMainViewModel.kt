@@ -102,6 +102,10 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     private val _importedPreview = MutableStateFlow<SlateWidgetPackage?>(null)
     val importedPreview: StateFlow<SlateWidgetPackage?> = _importedPreview.asStateFlow()
 
+    // Immediate in-memory cache so newly created drafts/remixes/restores load instantaneously
+    // before Room finishes its async upsert/Flow emission (fixes Remix opening widgets.first()).
+    private val pendingDraftCache = java.util.concurrent.ConcurrentHashMap<String, SlateWidgetPackage>()
+
     init {
         viewModelScope.launch {
             val existingById = db.draftDao().getAll().associateBy { it.id }
@@ -203,7 +207,8 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     }
 
     fun getWidget(id: String): SlateWidgetPackage? =
-        allWidgets.value.find { it.manifest.id == id }
+        pendingDraftCache[id]
+            ?: allWidgets.value.find { it.manifest.id == id }
             ?: SlateStarterCatalog.starters.find { it.manifest.id == id }
 
     fun getCollection(id: String): SlateCollection? =
@@ -213,34 +218,51 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     fun lintWidget(pkg: SlateWidgetPackage): List<SlateLintIssue> = SlateLinter.lint(pkg)
 
     fun saveDraft(pkg: SlateWidgetPackage, recordVersion: Boolean = true, versionLabel: String = "Saved") {
+        val now = System.currentTimeMillis()
+        val stamped = pkg.copy(updatedAtMillis = now)
+        pendingDraftCache[stamped.manifest.id] = stamped
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
             val entity = DraftEntity(
-                id = pkg.manifest.id,
-                name = pkg.manifest.name,
-                manifestJson = SlateZipCodec.json.encodeToString(pkg.manifest),
-                html = pkg.html,
-                css = pkg.css,
-                js = pkg.js,
-                inputsJson = SlateZipCodec.json.encodeToString(pkg.inputsSchema),
-                inputValuesJson = SlateZipCodec.json.encodeToString(pkg.inputValues),
-                isPinned = pkg.isPinned,
-                isFavorite = pkg.isFavorite,
+                id = stamped.manifest.id,
+                name = stamped.manifest.name,
+                manifestJson = SlateZipCodec.json.encodeToString(stamped.manifest),
+                html = stamped.html,
+                css = stamped.css,
+                js = stamped.js,
+                inputsJson = SlateZipCodec.json.encodeToString(stamped.inputsSchema),
+                inputValuesJson = SlateZipCodec.json.encodeToString(stamped.inputValues),
+                isPinned = stamped.isPinned,
+                isFavorite = stamped.isFavorite,
                 updatedAtMillis = now
             )
             db.draftDao().upsert(entity)
             if (recordVersion) {
                 db.versionDao().insert(
                     VersionEntity(
-                        widgetId = pkg.manifest.id,
+                        widgetId = stamped.manifest.id,
                         label = versionLabel,
-                        html = pkg.html,
-                        css = pkg.css,
-                        js = pkg.js,
+                        html = stamped.html,
+                        css = stamped.css,
+                        js = stamped.js,
                         inputsJson = entity.inputsJson,
                         createdAtMillis = now
                     )
                 )
+            }
+            // Invalidate headless WebView cache & refresh any pinned Home screen instances immediately
+            runCatching {
+                val appCtx = getApplication<SlateApplication>()
+                val instances = db.widgetInstanceDao().getAllForDraft(stamped.manifest.id)
+                val mgr = AppWidgetManager.getInstance(appCtx)
+                instances.forEach { inst ->
+                    com.slate.widgets.engine.SlateWebViewSnapshotter.invalidate("w-${inst.appWidgetId}")
+                    com.slate.widgets.services.BaseSlateWidgetProvider.renderWebViewAsync(
+                        appCtx,
+                        mgr,
+                        inst.appWidgetId,
+                        inst.sizeKey
+                    )
+                }
             }
         }
     }

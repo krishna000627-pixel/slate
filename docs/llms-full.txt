@@ -125,7 +125,20 @@ Note: `secret` inputs are stored encrypted in Android Keystore and are NEVER exp
 
 ---
 
-## 4. Complete Live Token Catalog (`{{token}}`)
+## 4. Images & Background Rules (CRITICAL — Prevent Invisible Backgrounds)
+- **Preferred for real/painterly backgrounds:** Create artwork with clean negative space on the text side (left/top for `4x2`), crop to `2:1` (`640×320` px at 2× DPR, zero watermarks/text), compress as **progressive JPEG (`quality=75`, `optimize=true`, `< 25 KB` raw / `< 35 KB` base64)**, and embed directly as `<img src="data:image/jpeg;base64,..." alt="" aria-hidden="true" />` inside `widget.html`.
+- **DO NOT rely on `assets/` relative paths** (`src="assets/..."`) for primary backgrounds — always prefer `data:image/...;base64,...` or inline `<svg>` (note: Slate auto-inlines imported `assets/` as data URIs on import, and hides empty/failed `<img>` tags).
+- Pair photographic backgrounds with a subtle CSS gradient scrim (`linear-gradient(90deg, ...)`) in both dark mode and `html.light`.
+- **Default for text-only AIs:** Build a layered inline `<svg>` background directly inside `<main>` (no external URLs, no empty `src=""`).
+
+## 5. Strict Linter & Schema Rules
+- Put `data-slate-block-id="unique-id"` on top-level elements inside `<main>`.
+- In `inputs.json`, set ALL `defaultValue` fields as **strings** (e.g., `"true"`, `"false"`, `"C"`, `"#F4A6BE"`).
+- Max **10** `data-slate-action` tap targets (excluding `block-open`).
+- Keep `{}` / `()` / `[]` balanced in `widget.css` and `widget.js` — never write an unmatched `"{{"` literal in JS (use `String.fromCharCode(123, 123)`).
+- **Pre-Delivery Check:** Verify files are at ZIP root, JSON parses cleanly, zero forbidden tags/JS patterns, zero broken `src=""`, total ZIP `< 40 KB`. If your chat platform blocks `.slate` uploads, deliver `.zip` and remind the user to rename `.zip` → `.slate`. If you cannot zip files, output each file cleanly labeled with inline `<svg>` artwork.
+
+## 6. Complete Live Token Catalog (`{{token}}`)
 
 ### Time & Calendar
 `time`, `time-12h`, `time-24h`, `hour`, `minute`, `ampm`, `date`, `day`, `day-short`, `month`, `month-short`, `year`, `day-progress`, `day-progress-pct`, `next-alarm`, `next-event`, `next-event-time`, `events-today`, `free-until`, `agenda-1` .. `agenda-10`

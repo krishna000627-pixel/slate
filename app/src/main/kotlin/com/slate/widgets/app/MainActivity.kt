@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -56,6 +57,7 @@ import com.slate.widgets.ui.screens.VisualEditorScreen
 import com.slate.widgets.ui.screens.WidgetDetailScreen
 import com.slate.widgets.ui.sheets.CodeReferenceSheet
 import com.slate.widgets.ui.sheets.NewWidgetSheet
+import com.slate.widgets.ui.sheets.PermissionsReviewSheet
 import com.slate.widgets.ui.sheets.PresetPickerSheet
 import com.slate.widgets.ui.sheets.QrScannerDialog
 import com.slate.widgets.ui.sheets.RemixStudioSheet
@@ -128,8 +130,39 @@ private fun SlateAppRoot(
     var route by remember(prefs.onboardingCompleted) {
         mutableStateOf<MainRoute>(if (prefs.onboardingCompleted) MainRoute.Home else MainRoute.Onboarding)
     }
+    var backStack by remember { mutableStateOf(listOf<MainRoute>()) }
     var selectedTab by remember { mutableStateOf(BottomNavTab.HOME) }
     var promptText by remember { mutableStateOf("") }
+
+    fun navigateTo(next: MainRoute) {
+        if (next != route) {
+            backStack = (backStack + route).takeLast(12)
+            route = next
+        }
+    }
+
+    fun switchTab(tab: BottomNavTab, target: MainRoute) {
+        selectedTab = tab
+        backStack = emptyList()
+        route = target
+    }
+
+    fun popBack() {
+        val prev = backStack.lastOrNull()
+        if (prev != null) {
+            backStack = backStack.dropLast(1)
+            route = prev
+            selectedTab = when (prev) {
+                MainRoute.Explore -> BottomNavTab.EXPLORE
+                MainRoute.Collections, is MainRoute.CollectionDetail -> BottomNavTab.COLLECTIONS
+                MainRoute.Profile, MainRoute.Settings -> BottomNavTab.PROFILE
+                else -> BottomNavTab.HOME
+            }
+        } else if (route !is MainRoute.Home) {
+            selectedTab = BottomNavTab.HOME
+            route = MainRoute.Home
+        }
+    }
 
     var showNewWidgetSheet by remember { mutableStateOf(false) }
     var showSendToAiSheet by remember { mutableStateOf(false) }
@@ -138,9 +171,29 @@ private fun SlateAppRoot(
     var showQrScanner by remember { mutableStateOf(false) }
     var exploredCollectionsDone by remember { mutableStateOf(false) }
     var triedMakerDone by remember { mutableStateOf(false) }
+    var pendingPermissionReview by remember { mutableStateOf<Pair<com.slate.widgets.model.SlateWidgetPackage, String>?>(null) }
     var pendingSetupWidget by remember { mutableStateOf<Pair<com.slate.widgets.model.SlateWidgetPackage, String>?>(null) }
     var remixTargetWidget by remember { mutableStateOf<com.slate.widgets.model.SlateWidgetPackage?>(null) }
     var sendToAiOverridePrompt by remember { mutableStateOf<String?>(null) }
+
+    val anyOverlayOpen = showNewWidgetSheet || showSendToAiSheet || showPresetPicker ||
+        showCodeRef || showQrScanner || pendingPermissionReview != null ||
+        pendingSetupWidget != null || remixTargetWidget != null
+
+    // Real system Back button handling across all screens & modal sheets
+    BackHandler(enabled = anyOverlayOpen || (route !is MainRoute.Home && route !is MainRoute.Onboarding)) {
+        when {
+            pendingPermissionReview != null -> pendingPermissionReview = null
+            pendingSetupWidget != null -> pendingSetupWidget = null
+            remixTargetWidget != null -> remixTargetWidget = null
+            showSendToAiSheet -> { showSendToAiSheet = false; sendToAiOverridePrompt = null }
+            showPresetPicker -> showPresetPicker = false
+            showCodeRef -> showCodeRef = false
+            showQrScanner -> showQrScanner = false
+            showNewWidgetSheet -> showNewWidgetSheet = false
+            else -> popBack()
+        }
+    }
 
     val snackbarHost = remember { SnackbarHostState() }
 
@@ -197,10 +250,10 @@ private fun SlateAppRoot(
                         onSelectTab = { tab ->
                             when (tab) {
                                 BottomNavTab.CREATE -> showNewWidgetSheet = true
-                                BottomNavTab.HOME -> { selectedTab = tab; route = MainRoute.Home }
-                                BottomNavTab.EXPLORE -> { selectedTab = tab; route = MainRoute.Explore }
-                                BottomNavTab.COLLECTIONS -> { selectedTab = tab; route = MainRoute.Collections }
-                                BottomNavTab.PROFILE -> { selectedTab = tab; route = MainRoute.Profile }
+                                BottomNavTab.HOME -> switchTab(tab, MainRoute.Home)
+                                BottomNavTab.EXPLORE -> switchTab(tab, MainRoute.Explore)
+                                BottomNavTab.COLLECTIONS -> switchTab(tab, MainRoute.Collections)
+                                BottomNavTab.PROFILE -> switchTab(tab, MainRoute.Profile)
                             }
                         },
                         modifier = Modifier.navigationBarsPadding()
@@ -251,16 +304,16 @@ private fun SlateAppRoot(
                             triedMakerDone = true
                             showNewWidgetSheet = true
                         },
-                        onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
-                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize },
+                        onOpenWidget = { id -> navigateTo(MainRoute.WidgetDetail(id)) },
+                        onQuickAdd = { w -> pendingPermissionReview = w to w.manifest.defaultSize },
                         onToggleFavorite = vm::toggleFavorite
                     )
 
                     MainRoute.Explore -> ExploreScreen(
                         widgets = widgets,
                         snapshot = snapshot,
-                        onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
-                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize },
+                        onOpenWidget = { id -> navigateTo(MainRoute.WidgetDetail(id)) },
+                        onQuickAdd = { w -> pendingPermissionReview = w to w.manifest.defaultSize },
                         onToggleFavorite = vm::toggleFavorite,
                         onOpenQr = { showQrScanner = true }
                     )
@@ -269,7 +322,7 @@ private fun SlateAppRoot(
                         collections = collections,
                         widgets = widgets,
                         snapshot = snapshot,
-                        onOpenCollection = { id -> route = MainRoute.CollectionDetail(id) },
+                        onOpenCollection = { id -> navigateTo(MainRoute.CollectionDetail(id)) },
                         onCreateCollection = vm::createCollection
                     )
 
@@ -290,7 +343,7 @@ private fun SlateAppRoot(
                         onUpdateProfile = vm::updateProfile,
                         onToggleDarkMode = vm::setDarkMode,
                         onUpdateUnits = vm::updateUnits,
-                        onOpenSettings = { route = MainRoute.Settings },
+                        onOpenSettings = { navigateTo(MainRoute.Settings) },
                         onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
                         onImportBackup = { importLauncher.launch(arrayOf("*/*")) }
                     )
@@ -301,13 +354,12 @@ private fun SlateAppRoot(
                             collection = col,
                             widgets = widgets,
                             snapshot = snapshot,
-                            onBack = { route = MainRoute.Collections; selectedTab = BottomNavTab.COLLECTIONS },
+                            onBack = { popBack() },
                             onShare = { vm.showMessage("Copied share link for ${col.title}") },
-                            onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
+                            onOpenWidget = { id -> navigateTo(MainRoute.WidgetDetail(id)) },
                             onDeleteCollection = { id ->
                                 vm.deleteCollection(id)
-                                route = MainRoute.Collections
-                                selectedTab = BottomNavTab.COLLECTIONS
+                                popBack()
                             }
                         )
                     }
@@ -317,18 +369,11 @@ private fun SlateAppRoot(
                         WidgetDetailScreen(
                             widget = w,
                             snapshot = snapshot,
-                            onBack = {
-                                route = when (selectedTab) {
-                                    BottomNavTab.EXPLORE -> MainRoute.Explore
-                                    BottomNavTab.COLLECTIONS -> MainRoute.Collections
-                                    BottomNavTab.PROFILE -> MainRoute.Profile
-                                    else -> MainRoute.Home
-                                }
-                            },
+                            onBack = { popBack() },
                             onToggleFavorite = { vm.toggleFavorite(w.manifest.id) },
                             onShare = { vm.showMessage("Export ${w.manifest.name}${BrandConfig.FILE_EXT} from editor") },
                             onRemix = { remixTargetWidget = w },
-                            onAddToHome = { sizeKey -> pendingSetupWidget = w to sizeKey },
+                            onAddToHome = { sizeKey -> pendingPermissionReview = w to sizeKey },
                             onInputChanged = { k, v -> vm.updateWidgetInput(w.manifest.id, k, v) },
                             onActionTriggered = { act -> vm.showMessage("Action: $act") }
                         )
@@ -343,7 +388,7 @@ private fun SlateAppRoot(
                             snapshot = snapshot,
                             versions = versions,
                             presets = SlateStarterCatalog.presets,
-                            onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
+                            onBack = { popBack() },
                             onSwitchToCode = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Code")
                                 route = MainRoute.CodeEditor(updated.manifest.id)
@@ -354,7 +399,7 @@ private fun SlateAppRoot(
                             },
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
-                                vm.pinToHomeScreen(context, updated, sizeKey)
+                                pendingPermissionReview = updated to sizeKey
                             },
                             onPreviewAction = { act -> vm.showMessage("Preview tap: $act") }
                         )
@@ -365,7 +410,7 @@ private fun SlateAppRoot(
                         CodeEditorScreen(
                             widget = w,
                             snapshot = snapshot,
-                            onBack = { route = MainRoute.Home; selectedTab = BottomNavTab.HOME },
+                            onBack = { popBack() },
                             onSwitchToVisual = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Switched to Visual")
                                 route = MainRoute.VisualEditor(updated.manifest.id)
@@ -377,7 +422,7 @@ private fun SlateAppRoot(
                             },
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
-                                vm.pinToHomeScreen(context, updated, sizeKey)
+                                pendingPermissionReview = updated to sizeKey
                             },
                             onPreviewAction = { act -> vm.showMessage("Preview tap: $act") }
                         )
@@ -386,7 +431,7 @@ private fun SlateAppRoot(
                     MainRoute.Settings -> SettingsScreen(
                         prefs = prefs,
                         hasKey = vm.hasApiKey(prefs.aiProvider),
-                        onBack = { route = MainRoute.Profile; selectedTab = BottomNavTab.PROFILE },
+                        onBack = { popBack() },
                         onToggleDarkMode = vm::setDarkMode,
                         onUpdateUnits = vm::updateUnits,
                         onSaveAi = vm::saveAiSettings
@@ -446,7 +491,7 @@ private fun SlateAppRoot(
                 onCreateRemix = { mutated ->
                     val created = vm.createMutatedRemix(target, mutated)
                     remixTargetWidget = null
-                    route = MainRoute.VisualEditor(created.manifest.id)
+                    navigateTo(MainRoute.VisualEditor(created.manifest.id))
                 },
                 onSendToAi = { remixPrompt ->
                     remixTargetWidget = null
@@ -464,7 +509,7 @@ private fun SlateAppRoot(
                 onDismiss = { showPresetPicker = false },
                 onPick = { preset ->
                     val copy = vm.remixWidget(preset)
-                    route = MainRoute.VisualEditor(copy.manifest.id)
+                    navigateTo(MainRoute.VisualEditor(copy.manifest.id))
                 }
             )
         }
@@ -474,6 +519,17 @@ private fun SlateAppRoot(
                 onDismiss = { showCodeRef = false },
                 onInsertSnippet = { snippet -> vm.showMessage("Copied: $snippet") },
                 onDontShowAgain = vm::setHideCodeReference
+            )
+        }
+
+        pendingPermissionReview?.let { (reviewPkg, reviewSize) ->
+            PermissionsReviewSheet(
+                widget = reviewPkg,
+                onDismiss = { pendingPermissionReview = null },
+                onContinue = {
+                    pendingPermissionReview = null
+                    pendingSetupWidget = reviewPkg to reviewSize
+                }
             )
         }
 

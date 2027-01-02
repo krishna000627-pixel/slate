@@ -105,6 +105,9 @@ interface WidgetInstanceDao {
     @Query("SELECT * FROM widget_instances WHERE appWidgetId = :appWidgetId LIMIT 1")
     suspend fun get(appWidgetId: Int): WidgetInstanceEntity?
 
+    @Query("SELECT * FROM widget_instances WHERE widgetDraftId = :draftId")
+    suspend fun getAllForDraft(draftId: String): List<WidgetInstanceEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(instance: WidgetInstanceEntity)
 

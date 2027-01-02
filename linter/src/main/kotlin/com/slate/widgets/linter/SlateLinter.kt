@@ -236,8 +236,10 @@ object SlateLinter {
         issues: MutableList<SlateLintIssue>
     ) {
         if (code.isBlank()) return
+        // Strip comments & string literals so "{{" inside JS strings never throws a false parse-error
+        val stripped = stripCommentsAndStrings(code)
         var balance = 0
-        code.forEach { ch ->
+        stripped.forEach { ch ->
             if (ch == '{') balance++
             else if (ch == '}') balance--
         }
@@ -250,6 +252,56 @@ object SlateLinter {
                 severity = LintSeverity.ERROR
             )
         }
+    }
+
+    private fun stripCommentsAndStrings(code: String): String {
+        val out = StringBuilder(code.length)
+        var i = 0
+        var inSingle = false
+        var inDouble = false
+        var inBacktick = false
+        var inLineComment = false
+        var inBlockComment = false
+        while (i < code.length) {
+            val c = code[i]
+            val next = if (i + 1 < code.length) code[i + 1] else '\u0000'
+            when {
+                inLineComment -> {
+                    if (c == '\n') {
+                        inLineComment = false
+                        out.append('\n')
+                    }
+                }
+                inBlockComment -> {
+                    if (c == '*' && next == '/') {
+                        inBlockComment = false
+                        i++
+                    }
+                }
+                inSingle -> {
+                    if (c == '\\') i++
+                    else if (c == '\'') inSingle = false
+                }
+                inDouble -> {
+                    if (c == '\\') i++
+                    else if (c == '"') inDouble = false
+                }
+                inBacktick -> {
+                    if (c == '\\') i++
+                    else if (c == '`') inBacktick = false
+                }
+                else -> when {
+                    c == '/' && next == '/' -> { inLineComment = true; i++ }
+                    c == '/' && next == '*' -> { inBlockComment = true; i++ }
+                    c == '\'' -> inSingle = true
+                    c == '"' -> inDouble = true
+                    c == '`' -> inBacktick = true
+                    else -> out.append(c)
+                }
+            }
+            i++
+        }
+        return out.toString()
     }
 
     /** Applies all safe automatic fixes and returns the updated widget package. */

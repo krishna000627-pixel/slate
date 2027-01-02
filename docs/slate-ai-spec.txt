@@ -1,39 +1,52 @@
-# slate-ai-spec.txt — Slate Interactive Android Widget Spec (Compact)
-Build a single `.slate` widget ZIP archive (files at ZIP root, no wrapper folder).
+# slate-ai-spec.txt — Slate Interactive Android Widget Spec
+Build a single `.slate` widget ZIP archive (files at ZIP root, NO wrapper folder).
 
-## Required Files
+## 1. Required Files (ZIP Root)
 1. `manifest.json`
    ```json
-   {"format":"slate-widget","schemaVersion":1,"id":"slug-name","name":"Widget Name","author":"AI","version":"1.0.0","defaultSize":"4x2","supportedSizes":["1x1","2x2","4x2","4x4"],"permissions":["time","battery"],"refreshMode":"balanced","allowRemix":true,"accentHex":"#A78BFA"}
+   {"format":"slate-widget","schemaVersion":1,"id":"slug-name","name":"Widget Name","author":"AI","version":"1.0.0","defaultSize":"4x2","supportedSizes":["1x1","2x2","4x2","4x4"],"permissions":["time","battery","weather","local-state"],"refreshMode":"balanced","allowRemix":true,"category":"Utilities","description":"1-line summary","widgetInfo":"Data sources and tap behavior","isMotion":false,"accentHex":"#9C8CFF"}
    ```
 2. `widget.html` — ONE `<main data-slate-action="block-open">` fragment ONLY.
+   Put `data-slate-block-id="unique-id"` on top-level elements inside `<main>`.
    FORBID: `<html>`, `<head>`, `<body>`, `<style>`, `<script>`, `<link>`, `<meta>`, `<title>`.
-3. `widget.css` — Include `main { container-type: size; min-height: 100%; box-sizing: border-box; }`. Use `cqmin` sizing, `html.dark`/`html.light`, and `var(--accent)`.
-4. `widget.js` — Classic JS ONLY (NO `import`/`export`, NO `setInterval`, NO `localStorage`/`sessionStorage`). Persist state with `window.slate.setInput(key, value)`.
-5. `inputs.json` — **Schema-driven Pre-Add Setup Sheet** (max 16 inputs). Slate builds custom setup cards ONLY from the inputs you declare here:
-   - `{"inputs":[{"key":"city","label":"City","type":"text","defaultValue":"Pune","description":"City for weather"}]}`
-   - Types: `text` | `number` (stepper) | `toggle` (switch) | `select` (pills + `options`) | `color` (swatches) | `date` | `timezone` | `url` | `image` (background URL) | `list` (add/remove items) | `secret` (Keystore-only).
-   - Slate also provides universal Size, Accent colour, Card colour (`Ink`/`Wallpaper`), and Background (`Card`/`Transparent`/`Image`).
+3. `widget.css` — Include `main { container-type: size; height: 100%; width: 100%; min-height: 100%; box-sizing: border-box; }`. Use `cqmin`, `clamp(minPx, Ncqmin, maxPx)`, `min-width: 0; overflow: hidden;` on flex/grid children, `@container (max-width: 190px)` for `2×2`, `html.dark`/`html.light`, and `var(--accent)`.
+4. `widget.js` — Classic JS ONLY (NO `import`/`export`, NO `setInterval`, NO `localStorage`/`sessionStorage`). Update DOM immediately AND persist with `window.slate.setInput(key, value)`. Read with `window.slate.getInput(key, fallback)`. Always add `type="button"` and `if (e) e.stopPropagation();` on interactive controls.
+5. `inputs.json` — **Schema-driven Pre-Add Setup Sheet** (max 16 inputs).
+   Types: `text` | `number` | `toggle` | `select` (`options`) | `color` | `date` | `timezone` | `url` | `image` | `list` | `secret`.
+   Keys `count`, `spent`+`budget`, and `items`+`done_mask` auto-increment on Home-screen taps!
 
-## Live Interactive State (MUST actually work!)
-- Buttons, counters, checkboxes, and toggles MUST update immediately via `window.slate.setInput(key, value)` and read via `window.slate.getInput(key, fallback)`.
+## 2. Live Tokens (Exact Working Set)
+- Time/Cal: `{{time}}`, `{{time-12h}}`, `{{time-24h}}`, `{{date}}`, `{{day}}`, `{{day-short}}`, `{{month-short}}`, `{{year}}`, `{{day-progress-pct}}`, `{{next-alarm}}`, `{{next-event}}`, `{{next-event-time}}`, `{{events-today}}`, `{{free-until}}`, `{{agenda-1}}`..`{{agenda-4}}`
+- Battery/Dev: `{{battery}}`, `{{battery-pct}}`, `{{battery-state}}`, `{{battery-temp}}`, `{{charging}}`, `{{storage-used}}`, `{{storage-pct}}`, `{{ram-used}}`, `{{ram-total}}`, `{{ram-pct}}`, `{{device-model}}`, `{{os-version}}`, `{{uptime}}`
+- Weather: `{{temp}}`, `{{temp-c}}`, `{{temp-f}}`, `{{weather-condition}}`, `{{weather-icon}}` (inline SVG data URI), `{{humidity}}`, `{{wind}}`, `{{aqi}}`, `{{aqi-label}}`, `{{city}}`, `{{uv-index}}`
+- Net/BT/Media/Health: `{{wifi-state}}`, `{{wifi-signal}}`, `{{network-status}}`, `{{cell-type}}`, `{{vpn-state}}`, `{{is-online}}`, `{{bt-device}}`, `{{bt-battery}}`, `{{media-title}}`, `{{media-artist}}`, `{{media-duration}}`, `{{notif-count}}`, `{{steps}}`, `{{steps-pct}}`, `{{sleep}}`, `{{heart-rate}}`, `{{calories}}`
+- CSS floats (0.0–1.0): `var(--battery)`, `var(--day-progress)`, `var(--storage)`, `var(--ram)`, `var(--steps)`, `var(--media)`
 
-## Responsive Layout Rules (`2×2`, `4×2`, `4×4`)
-- Put `min-width: 0; overflow: hidden;` on flex/grid children so headers & numbers NEVER collide or overflow.
-- Use `clamp(minPx, Ncqmin, maxPx)` for font sizes and `@container (max-width: 190px)` to simplify secondary labels in `2×2` (`160×160 dp`).
-
-## Live Token Engine (3 matching spellings)
-- Template: `{{time}}`, `{{date}}`, `{{battery-pct}}`, `{{battery-state}}`, `{{temp}}`, `{{weather-condition}}`, `{{aqi}}`, `{{humidity}}`, `{{wind}}`, `{{city}}`, `{{steps}}`, `{{steps-pct}}`, `{{media-title}}`, `{{media-artist}}`, `{{next-event}}`, `{{next-event-time}}`, `{{bt-device}}`, `{{bt-battery}}`
-- JS Bridge: `window.slate.batteryPct`, `window.slate.data["next-event"]`, `window.slate.getInput(k, fb)`, `window.slate.setInput(k, v)`, `window.slate.action(name)`
-- CSS Float (0.0–1.0): `var(--battery)`, `var(--day-progress)`, `var(--storage)`, `var(--ram)`, `var(--steps)`, `var(--media)`
-
-## Built-In Tap Actions (`data-slate-action="..."`, max 10)
+## 3. Built-In Tap Actions (`data-slate-action`)
 `block-open` | `refresh` | `play-pause` | `next` | `previous` | `timer-start` | `timer-pause` | `timer-reset` | `timer-toggle` | `torch` | `open-url` | `open-app:<pkg>` | `text-input:<key>` | `broadcast:<name>`
 
-## Design, Images & Security Rules
-- Dark OLED palette: `#0B0A10` canvas, `#16151E` card, `#F5F4F8` text, `#A4A1B5` muted, `#A78BFA` lavender, `#CCFF3F` lime.
-- **Image Backgrounds:** Supported via `assets/bg.png` inside the `.slate` ZIP, CSS `background-image: url('{{input.bg_image}}')` (`type: "image"` or `"url"` in `inputs.json`), or inline SVG art. Always add `background-size: cover; background-position: center;` and a subtle dark gradient scrim so text stays sharp.
-- Frosted glass: add `backdrop-filter: blur(22px);` on `main` (Slate composites blurred wallpaper automatically).
-- HTTPS URLs only; never hardcode API keys/secrets.
-- Output each file clearly labeled so the user can save them directly into a `.slate` ZIP archive.
-- Full reference: https://krishna000627-pixel.github.io/slate/llms-full.txt
+## 4. Images & Background Rules (CRITICAL — Prevent Invisible Backgrounds)
+- **Preferred for real/painterly backgrounds:** Generate or create artwork with clean negative space on the text side (left/top for `4x2`), crop to the exact target aspect ratio (`2:1` for `4x2`, zero watermarks/text), resize to `640×320` px (2× DPR), compress as **progressive JPEG (`quality=75`, `optimize=true`, target `< 25 KB` raw / `< 35 KB` base64)**, and embed directly as `<img src="data:image/jpeg;base64,..." alt="" aria-hidden="true" />` inside `widget.html`.
+- **DO NOT rely on `assets/` relative paths** (`src="assets/..."`) for primary backgrounds — preview renderers and DB storage favor self-contained `data:image/...;base64,...` or inline `<svg>`.
+- Pair photographic backgrounds with a subtle CSS gradient scrim (`linear-gradient(90deg, ...)`) in both dark mode and `html.light` so text stays high-contrast on LCD & OLED displays.
+- **Default for text-only AIs:** Build a layered inline `<svg>` background directly inside `<main>` (no external URLs, no empty `src=""`).
+- LCD-friendly palette default: Slate Charcoal glass (`linear-gradient(145deg, rgba(30,36,48,0.88), rgba(20,24,33,0.92))`), border `1px solid rgba(255,255,255,0.16)`, text `#F0F4F8` / `#9FB0C7`, accents `#9C8CFF` / `#C4F169` / `#5EEAD4`. Add `backdrop-filter: blur(22px);` on `main`.
+
+## 5. Strict Linter & Schema Rules (From `llms-full.txt`)
+- Put `data-slate-block-id="unique-id"` on top-level elements inside `<main>`.
+- In `inputs.json`, set ALL `defaultValue` fields as **strings** (e.g., `"true"`, `"false"`, `"C"`, `"#F4A6BE"`).
+- Max **10** `data-slate-action` tap targets (excluding `block-open`).
+- No `http://` external URLs, no plaintext API keys, no forbidden HTML tags (`<html>`, `<head>`, `<body>`, `<style>`, `<script>`, `<link>`, `<meta>`, `<title>`), no forbidden JS (`import`, `export`, `setInterval`, `localStorage`, `sessionStorage`).
+- Linter checks: `shell-tag`, `classic-script`, `bad-action`, `tap-limit`, `unknown-token`, `secret-leak`, `insecure-http`, `parse-error`.
+- Keep `{}` / `()` / `[]` balanced in `widget.css` and `widget.js` — never write an unmatched `"{{"` literal in JS (use `String.fromCharCode(123, 123)`).
+
+## 6. Pre-Delivery Verification Checklist
+Before outputting the archive, verify programmatically:
+1. All files (`manifest.json`, `widget.html`, `widget.css`, `widget.js`, `inputs.json`) are directly at ZIP root (NO wrapper folder).
+2. `manifest.json` and `inputs.json` parse cleanly as valid JSON.
+3. Zero forbidden tags/JS patterns, zero broken `src=""` references, and balanced braces/parens (`node --check widget.js` if available).
+4. Total ZIP size is compact (target `< 40 KB` for inline JPEG widgets).
+5. If your platform blocks `.slate` file previews/uploads, output the exact same archive as `.zip` and tell the user to rename `.zip` → `.slate`.
+6. If you cannot create or zip files, output each file cleanly labeled and use inline `<svg>` for the background.
+
+Full reference: https://krishna000627-pixel.github.io/slate/llms-full.txt
