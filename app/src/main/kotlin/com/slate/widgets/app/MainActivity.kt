@@ -252,7 +252,8 @@ private fun SlateAppRoot(
                             showNewWidgetSheet = true
                         },
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
-                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize }
+                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize },
+                        onToggleFavorite = vm::toggleFavorite
                     )
 
                     MainRoute.Explore -> ExploreScreen(
@@ -260,6 +261,7 @@ private fun SlateAppRoot(
                         snapshot = snapshot,
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
                         onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize },
+                        onToggleFavorite = vm::toggleFavorite,
                         onOpenQr = { showQrScanner = true }
                     )
 
@@ -274,13 +276,20 @@ private fun SlateAppRoot(
                     MainRoute.Profile -> ProfileScreen(
                         displayName = prefs.displayName,
                         userHandle = prefs.userHandle,
+                        darkMode = prefs.darkMode,
                         tempUnit = prefs.tempUnit,
                         timeFormat = prefs.timeFormat,
+                        weekStarts = prefs.weekStarts,
+                        distanceUnit = prefs.distanceUnit,
+                        aiProvider = prefs.aiProvider,
+                        hasAiKey = vm.hasApiKey(prefs.aiProvider),
                         widgetCount = widgets.size,
                         collectionCount = collections.size,
                         remixCount = widgets.count { it.manifest.name.contains("Remix", ignoreCase = true) },
                         liveCount = liveCount,
                         onUpdateProfile = vm::updateProfile,
+                        onToggleDarkMode = vm::setDarkMode,
+                        onUpdateUnits = vm::updateUnits,
                         onOpenSettings = { route = MainRoute.Settings },
                         onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
                         onImportBackup = { importLauncher.launch(arrayOf("*/*")) }
@@ -294,7 +303,12 @@ private fun SlateAppRoot(
                             snapshot = snapshot,
                             onBack = { route = MainRoute.Collections; selectedTab = BottomNavTab.COLLECTIONS },
                             onShare = { vm.showMessage("Copied share link for ${col.title}") },
-                            onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) }
+                            onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
+                            onDeleteCollection = { id ->
+                                vm.deleteCollection(id)
+                                route = MainRoute.Collections
+                                selectedTab = BottomNavTab.COLLECTIONS
+                            }
                         )
                     }
 
@@ -374,6 +388,7 @@ private fun SlateAppRoot(
                         hasKey = vm.hasApiKey(prefs.aiProvider),
                         onBack = { route = MainRoute.Profile; selectedTab = BottomNavTab.PROFILE },
                         onToggleDarkMode = vm::setDarkMode,
+                        onUpdateUnits = vm::updateUnits,
                         onSaveAi = vm::saveAiSettings
                     )
 

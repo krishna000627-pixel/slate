@@ -228,65 +228,160 @@ object SlateStarterCatalog {
             followersLabel = "14.8k"
         ),
 
-        // 4. Wavy Now Playing Media Player (album art SVG + lime wavy scrubber)
+        // 4. Wavy Now Playing Media Player (animated wave + working play/pause/skip + rich artwork)
         SlateWidgetPackage(
             manifest = SlateManifest(
                 id = "starter-now-playing",
                 name = "Wavy Player",
                 author = "Built-in",
                 authorHandle = "",
+                version = "1.1.1",
                 defaultSize = "4x2",
-                supportedSizes = listOf("4x1", "4x2"),
-                permissions = listOf("media", "notifications"),
+                supportedSizes = listOf("4x1", "4x2", "4x4"),
+                permissions = listOf("media", "notifications", "local-state"),
                 category = "Media",
-                description = "Expressive wavy scrubber, album art & live controls.",
-                widgetInfo = "Connects to Slate's NotificationListenerService to show track title, artist, and playback controls only (never private message text). Uses rich demo track 'Afterglow — Lumen' until music plays.",
+                description = "Animated wavy audio player with working play/pause & track skip.",
+                widgetInfo = "Connects to Slate's NotificationListenerService for live track title and artist. Tap play/pause or skip buttons inside the widget for instant visual control.",
                 isMotion = true,
-                badges = listOf("Motion", "Interactive"),
+                badges = listOf("Motion", "Audio", "Interactive"),
                 accentHex = "#CCFF3F"
             ),
+            inputsSchema = SlateInputsSchema(
+                inputs = listOf(
+                    SlateInputDefinition("playing", "Playback State", InputType.select, "1", options = listOf("1", "0"), description = "1 = playing, 0 = paused."),
+                    SlateInputDefinition("track_idx", "Demo Track", InputType.number, "0", description = "Cycles sample tracks when offline.")
+                )
+            ),
+            inputValues = mapOf("playing" to "1", "track_idx" to "0"),
             html = """
-                <main data-slate-action="block-open" class="player">
+                <main class="player" id="plRoot">
                   <div class="top">
                     <div class="art">
-                      <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#1C1833"/><circle cx="29" cy="11" r="4" fill="#A78BFA"/><path d="M0 30 Q10 18 22 28 T40 24 V40 H0Z" fill="#46386D"/></svg>
+                      <svg viewBox="0 0 60 60" class="art-svg">
+                        <defs>
+                          <linearGradient id="gSky" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#A78BFA"/>
+                            <stop offset="55%" stop-color="#4C1D95"/>
+                            <stop offset="100%" stop-color="#0F172A"/>
+                          </linearGradient>
+                        </defs>
+                        <rect width="60" height="60" rx="14" fill="url(#gSky)"/>
+                        <circle cx="42" cy="18" r="7" fill="#CCFF3F" opacity="0.92"/>
+                        <path d="M0 44 Q15 28 32 41 T60 36 V60 H0Z" fill="rgba(11,10,16,0.58)"/>
+                        <path d="M0 50 Q18 39 38 48 T60 45 V60 H0Z" fill="rgba(11,10,16,0.85)"/>
+                        <circle cx="15" cy="17" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+                        <circle cx="24" cy="11" r="1.1" fill="#FFFFFF" opacity="0.6"/>
+                      </svg>
                     </div>
                     <div class="meta">
-                      <div class="title">{{media-title}}</div>
-                      <div class="artist">{{media-artist}}</div>
+                      <div class="kicker"><span class="live-dot"></span><span id="plStatus">NOW PLAYING</span></div>
+                      <div class="title" id="plTitle">{{media-title}}</div>
+                      <div class="artist" id="plArtist">{{media-artist}}</div>
                     </div>
-                    <button class="play" data-slate-action="play-pause">⏸</button>
+                    <div class="eq" id="plEq"><i></i><i></i><i></i><i></i></div>
                   </div>
                   <div class="wave-row">
-                    <svg viewBox="0 0 180 18" class="wave">
-                      <path d="M2 9 Q10 2 18 9 T34 9 T50 9 T66 9 T82 9 T98 9 T114 9" fill="none" stroke="#CCFF3F" stroke-width="3.2" stroke-linecap="round"/>
-                      <line x1="120" y1="9" x2="178" y2="9" stroke="#34304A" stroke-width="3" stroke-linecap="round"/>
-                    </svg>
-                    <span class="dur">{{media-duration}}</span>
+                    <div class="wave-wrap">
+                      <div class="wave-track"></div>
+                      <div class="wave-prog" id="plProg"></div>
+                    </div>
+                    <span class="dur" id="plDur">{{media-duration}}</span>
+                  </div>
+                  <div class="ctrls">
+                    <button type="button" class="ctl" id="plPrev" aria-label="Previous">⏮</button>
+                    <button type="button" class="play" id="plPlay" aria-label="Play or Pause">⏸</button>
+                    <button type="button" class="ctl" id="plNext" aria-label="Next">⏭</button>
+                    <span class="src">HI-FI</span>
                   </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.player {
                   container-type: size; height: 100%; min-height: 100%;
-                  padding: 10cqmin; border-radius: 18cqmin;
-                  background: linear-gradient(135deg, #271E3E 0%, #15141E 100%);
+                  padding: 12px 14px; border-radius: 20px;
+                  background: radial-gradient(circle at 90% 10%, rgba(167,139,250,0.28), transparent 55%), linear-gradient(145deg, #211938 0%, #111018 100%);
                   color: #F5F4F8; display: flex; flex-direction: column; justify-content: space-between;
-                  border: 1px solid rgba(167,139,250,0.28);
+                  border: 1px solid rgba(167,139,250,0.32); overflow: hidden;
                 }
-                .top { display: flex; align-items: center; gap: 8cqmin; }
-                .art { width: 32cqmin; height: 32cqmin; flex-shrink: 0; border-radius: 8cqmin; overflow: hidden; }
-                .art svg { width: 100%; height: 100%; display: block; }
+                .top { display: flex; align-items: center; gap: 11px; min-width: 0; }
+                .art { width: 48px; height: 48px; flex-shrink: 0; border-radius: 13px; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+                .art-svg { width: 100%; height: 100%; display: block; }
                 .meta { flex: 1; min-width: 0; }
-                .title { font-size: 13cqmin; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                .artist { font-size: 9cqmin; color: #A4A1B5; margin-top: 2px; }
-                button.play {
-                  border: none; background: #A78BFA; color: #0E0B1A;
-                  border-radius: 50%; width: 26cqmin; height: 26cqmin; font-size: 10cqmin; font-weight: 700; flex-shrink: 0;
-                }
-                .wave-row { display: flex; align-items: center; gap: 6cqmin; }
-                .wave { flex: 1; height: 18px; }
-                .dur { font-size: 7.5cqmin; color: #A4A1B5; font-family: monospace; }
+                .kicker { display: flex; align-items: center; gap: 5px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; color: #CCFF3F; margin-bottom: 2px; }
+                .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #CCFF3F; box-shadow: 0 0 6px #CCFF3F; }
+                .paused .live-dot { background: #6F6C80; box-shadow: none; }
+                .paused .kicker { color: #8E8AA3; }
+                .title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+                .artist { font-size: 11px; color: #B4B0C7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .eq { display: flex; align-items: flex-end; gap: 2.5px; height: 18px; flex-shrink: 0; }
+                .eq i { display: block; width: 3px; border-radius: 99px; background: #CCFF3F; animation: eqBounce 0.9s ease-in-out infinite; }
+                .eq i:nth-child(1) { height: 7px; animation-delay: 0s; }
+                .eq i:nth-child(2) { height: 16px; animation-delay: 0.18s; }
+                .eq i:nth-child(3) { height: 10px; animation-delay: 0.36s; }
+                .eq i:nth-child(4) { height: 14px; animation-delay: 0.12s; }
+                .paused .eq i { animation: none; height: 4px !important; background: #4E4A62; }
+                @keyframes eqBounce { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+                .wave-row { display: flex; align-items: center; gap: 9px; }
+                .wave-wrap { position: relative; flex: 1; height: 6px; display: flex; align-items: center; }
+                .wave-track { width: 100%; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.14); }
+                .wave-prog { position: absolute; left: 0; top: 1px; height: 4px; width: 62%; border-radius: 99px; background: linear-gradient(90deg, #A78BFA, #CCFF3F); }
+                .dur { font-size: 9.5px; color: #A4A1B5; font-family: ui-monospace, monospace; }
+                .ctrls { display: flex; align-items: center; gap: 10px; }
+                .ctl { border: none; background: rgba(255,255,255,0.08); color: #F5F4F8; border-radius: 50%; width: 28px; height: 28px; font-size: 11px; cursor: pointer; display: grid; place-items: center; }
+                .play { border: none; background: #CCFF3F; color: #0B0A10; border-radius: 50%; width: 32px; height: 32px; font-size: 12px; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
+                .src { margin-left: auto; font-size: 8.5px; font-weight: 800; letter-spacing: 0.08em; color: #A78BFA; background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.3); padding: 3px 7px; border-radius: 99px; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var tracks = [
+                    { t: "{{media-title}}", a: "{{media-artist}}", d: "{{media-duration}}", p: 62 },
+                    { t: "Velvet Orbit", a: "Kairo", d: "2:54", p: 38 },
+                    { t: "Neon Drift", a: "Mira Vale", d: "4:12", p: 76 }
+                  ];
+                  var playing = window.slate.getInput("playing", "1") !== "0";
+                  var idx = Math.abs(parseInt(window.slate.getInput("track_idx", "0"), 10) || 0) % tracks.length;
+                  var root = document.getElementById("plRoot");
+                  var st = document.getElementById("plStatus");
+                  var btn = document.getElementById("plPlay");
+                  var ttl = document.getElementById("plTitle");
+                  var art = document.getElementById("plArtist");
+                  var dur = document.getElementById("plDur");
+                  var prog = document.getElementById("plProg");
+                  function render() {
+                    if (root) root.className = "player" + (playing ? "" : " paused");
+                    if (st) st.textContent = playing ? "NOW PLAYING" : "PAUSED";
+                    if (btn) btn.textContent = playing ? "⏸" : "▶";
+                    var tr = tracks[idx];
+                    if (ttl && tr.t) ttl.textContent = tr.t;
+                    if (art && tr.a) art.textContent = tr.a;
+                    if (dur && tr.d) dur.textContent = tr.d;
+                    if (prog) prog.style.width = tr.p + "%";
+                  }
+                  render();
+                  if (btn) btn.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    playing = !playing;
+                    render();
+                    window.slate.setInput("playing", playing ? "1" : "0");
+                    window.slate.action(playing ? "play" : "pause");
+                  };
+                  var prev = document.getElementById("plPrev");
+                  var next = document.getElementById("plNext");
+                  if (prev) prev.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    idx = (idx - 1 + tracks.length) % tracks.length;
+                    playing = true; render();
+                    window.slate.setInput("track_idx", idx);
+                    window.slate.action("previous");
+                  };
+                  if (next) next.onclick = function(e) {
+                    if (e) e.stopPropagation();
+                    idx = (idx + 1) % tracks.length;
+                    playing = true; render();
+                    window.slate.setInput("track_idx", idx);
+                    window.slate.action("next");
+                  };
+                })();
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "21.0k"
@@ -908,6 +1003,69 @@ object SlateStarterCatalog {
             primaryInputKey = "note",
             verifiedCreator = true,
             followersLabel = "9.3k"
+        ),
+
+        // 12. Signal Hub (Live Wi-Fi / Mobile / Offline / VPN / Bluetooth)
+        SlateWidgetPackage(
+            manifest = SlateManifest(
+                id = "starter-connectivity-hub",
+                name = "Signal Hub",
+                author = "Built-in",
+                authorHandle = "",
+                version = "1.1.1",
+                defaultSize = "4x2",
+                supportedSizes = listOf("2x2", "4x2"),
+                permissions = listOf("network", "bluetooth", "battery"),
+                category = "Network",
+                description = "Live Wi-Fi signal bar, Mobile/Offline state, VPN & earbuds battery.",
+                widgetInfo = "Reads real Android ConnectivityManager status (never fakes Wi-Fi when offline) alongside VPN and connected Bluetooth headset battery.",
+                isMotion = false,
+                badges = listOf("Live", "Network"),
+                accentHex = "#60A5FA"
+            ),
+            html = """
+                <main class="sig">
+                  <div class="sig-top">
+                    <span class="sig-badge"><i class="sdot"></i>{{network-status}}</span>
+                    <span class="sig-vpn">VPN {{vpn-state}}</span>
+                  </div>
+                  <div class="sig-mid">
+                    <div class="sig-card">
+                      <small>WI-FI</small>
+                      <b>{{wifi-state}}</b>
+                    </div>
+                    <div class="sig-card">
+                      <small>BLUETOOTH</small>
+                      <b>{{bt-battery}}</b>
+                    </div>
+                  </div>
+                  <div class="sig-bars">
+                    <div class="sig-lbl"><span>SIGNAL</span><span>{{wifi-signal}}</span></div>
+                    <div class="sig-track"><div class="sig-fill"></div></div>
+                  </div>
+                </main>
+            """.trimIndent(),
+            css = """
+                main.sig {
+                  container-type: size; height: 100%; width: 100%;
+                  background: linear-gradient(145deg, #101A2B 0%, #0C1018 100%);
+                  border: 1px solid rgba(96,165,250,0.3); border-radius: 18px;
+                  padding: 12px; color: #F5F4F8; display: flex; flex-direction: column; justify-content: space-between;
+                }
+                .sig-top { display: flex; justify-content: space-between; align-items: center; }
+                .sig-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: #93C5FD; }
+                .sdot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80; display: inline-block; }
+                .sig-vpn { font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,0.08); color: #CBD5E1; font-family: ui-monospace, monospace; }
+                .sig-mid { display: flex; gap: 8px; }
+                .sig-card { flex: 1; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+                small { display: block; font-size: 8px; letter-spacing: 0.1em; color: #94A3B8; font-weight: 700; }
+                b { display: block; font-size: 13px; color: #F8FAFC; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .sig-lbl { display: flex; justify-content: space-between; font-size: 9px; color: #93C5FD; font-family: ui-monospace, monospace; margin-bottom: 4px; }
+                .sig-track { height: 6px; border-radius: 99px; background: rgba(96,165,250,0.16); overflow: hidden; }
+                .sig-fill { height: 100%; width: {{wifi-signal}}; background: linear-gradient(90deg, #60A5FA, #5EEAD4); border-radius: 99px; }
+            """.trimIndent(),
+            verifiedCreator = true,
+            followersLabel = "12.4k"
         ),
         SlateWidgetPackage(
             manifest = SlateManifest(
@@ -2046,9 +2204,9 @@ object SlateStarterCatalog {
             backdropStartHex = "#1B2618",
             backdropMidHex = "#12131B",
             backdropEndHex = "#241E35",
-            tags = listOf("Retro", "CRT", "Nothing"),
-            featuredHeroIds = listOf("starter-nothing-dot", "starter-retro-crt", "starter-retro-weather"),
-            widgetIds = listOf("starter-nothing-dot", "starter-retro-crt", "starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
+            tags = listOf("Retro", "CRT", "Nothing", "Network"),
+            featuredHeroIds = listOf("starter-nothing-dot", "starter-connectivity-hub", "starter-retro-crt"),
+            widgetIds = listOf("starter-nothing-dot", "starter-connectivity-hub", "starter-retro-crt", "starter-retro-weather", "starter-pomodoro", "starter-world-clocks", "starter-device-pulse")
         )
     )
 

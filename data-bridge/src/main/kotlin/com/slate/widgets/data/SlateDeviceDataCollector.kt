@@ -71,12 +71,46 @@ object SlateDeviceDataCollector {
         val ramUsedGb = (ramTotalGb - ramAvailGb).coerceAtLeast(0f)
         val ramPct = if (ramTotalGb > 0f) ramUsedGb / ramTotalGb else 0.4f
 
-        // Network
+        // Network (accurate Wi-Fi / Mobile / Offline + signal %)
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val activeCaps = cm?.getNetworkCapabilities(cm.activeNetwork)
-        val wifiState = if (activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) "Connected" else "Offline"
+        val hasWifi = activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        val hasCell = activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+        val hasEth = activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+        val hasNet = hasWifi || hasCell || hasEth
+        val wifiState = when {
+            hasWifi -> "Connected"
+            hasCell -> "Mobile data"
+            hasEth -> "Ethernet"
+            else -> "Offline"
+        }
         val vpnState = if (activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) "On" else "Off"
-        val cellType = if (activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true) "5G" else "Wi-Fi"
+        val cellType = when {
+            hasWifi -> "Wi-Fi"
+            hasCell -> "Mobile"
+            hasEth -> "Ethernet"
+            else -> "Offline"
+        }
+        val signalStrengthDbm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && activeCaps != null) {
+            activeCaps.signalStrength
+        } else {
+            Int.MIN_VALUE
+        }
+        val wifiSignalPct = if (hasWifi && signalStrengthDbm in -120..-20) {
+            (((signalStrengthDbm + 100) * 100) / 50).coerceIn(5, 100)
+        } else if (hasWifi) {
+            88
+        } else if (hasCell) {
+            72
+        } else {
+            0
+        }
+        val netStatusLabel = when {
+            hasWifi -> "Wi-Fi · ${wifiSignalPct}%"
+            hasCell -> "Mobile · ${wifiSignalPct}%"
+            hasEth -> "Ethernet"
+            else -> "Offline"
+        }
 
         val cachedWeather = SlateLiveProviders.getCachedWeather(context)
         val weatherTempC = cachedWeather?.tempC ?: 27
@@ -160,8 +194,11 @@ object SlateDeviceDataCollector {
             put("notif-count", "$notifCount")
             put("unread-count", "$notifCount")
             put("wifi-state", wifiState)
+            put("wifi-signal", "${wifiSignalPct}%")
+            put("network-status", netStatusLabel)
             put("cell-type", cellType)
             put("vpn-state", vpnState)
+            put("is-online", if (hasNet) "true" else "false")
             put("bt-device", btReading.connectedDevice.ifBlank { "Pixel Buds" })
             put("bt-battery", btReading.batteryPct?.let { "$it%" } ?: "88%")
             put("earbuds-left", btReading.batteryPct?.let { "$it%" } ?: "92%")

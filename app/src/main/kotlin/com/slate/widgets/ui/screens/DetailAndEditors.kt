@@ -1445,6 +1445,7 @@ fun SettingsScreen(
     hasKey: Boolean,
     onBack: () -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
+    onUpdateUnits: (String, String, String, String) -> Unit,
     onSaveAi: (String, String, String, String) -> Unit
 ) {
     var provider by remember { mutableStateOf(prefs.aiProvider) }
@@ -1516,15 +1517,60 @@ fun SettingsScreen(
                 .background(SlateColors.SurfaceCard)
                 .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text("Units & Display", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("OLED Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
                 Switch(checked = prefs.darkMode, onCheckedChange = onToggleDarkMode)
             }
             HorizontalDivider(color = SlateColors.BorderSubtle)
+            SettingsChoiceRow("Temperature", listOf("°C", "°F"), prefs.tempUnit) {
+                onUpdateUnits(it, prefs.timeFormat, prefs.weekStarts, prefs.distanceUnit)
+            }
+            SettingsChoiceRow("Time format", listOf("12h", "24h"), prefs.timeFormat) {
+                onUpdateUnits(prefs.tempUnit, it, prefs.weekStarts, prefs.distanceUnit)
+            }
+            SettingsChoiceRow("Week starts", listOf("Mon", "Sun"), prefs.weekStarts) {
+                onUpdateUnits(prefs.tempUnit, prefs.timeFormat, it, prefs.distanceUnit)
+            }
+            SettingsChoiceRow("Distance", listOf("km", "mi"), prefs.distanceUnit) {
+                onUpdateUnits(prefs.tempUnit, prefs.timeFormat, prefs.weekStarts, it)
+            }
+            HorizontalDivider(color = SlateColors.BorderSubtle)
             Text("Package: ${BrandConfig.PACKAGE_ID}", color = SlateColors.TextSecondary, fontFamily = SlateMonoFont, fontSize = 11.sp)
             Text("Format: ${BrandConfig.FILE_EXT} (${BrandConfig.MIME_TYPE})", color = SlateColors.TextSecondary, fontFamily = SlateMonoFont, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsChoiceRow(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { opt ->
+                val active = opt == selected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) SlateColors.AccentLavender else SlateColors.SurfaceSheet)
+                        .clickable { onSelect(opt) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        opt,
+                        color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
+                        fontFamily = SlateMonoFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

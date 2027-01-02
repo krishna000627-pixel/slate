@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.GridView
@@ -424,6 +425,7 @@ fun WidgetShowcaseCard(
     isPinnedBadge: Boolean = false,
     onClick: () -> Unit,
     onQuickAdd: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -442,20 +444,26 @@ fun WidgetShowcaseCard(
             }
             .clip(RoundedCornerShape(22.dp))
             .background(SlateColors.SurfaceCard)
-            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.09f), SlateColors.BorderSubtle)
+                ),
+                RoundedCornerShape(22.dp)
+            )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     ) {
         MeshBackdrop(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(196.dp)
+                .height(190.dp)
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
             showDotGrid = false
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp),
+                    .padding(horizontal = 18.dp, vertical = 22.dp),
                 contentAlignment = Alignment.Center
             ) {
                 SlateWidgetPreview(
@@ -479,7 +487,8 @@ fun WidgetShowcaseCard(
                         .align(Alignment.TopStart)
                         .padding(12.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xAA16151E))
+                        .background(Color(0xBB16151E))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
                         .padding(horizontal = 9.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -499,6 +508,26 @@ fun WidgetShowcaseCard(
                         .padding(12.dp)
                 )
             }
+            if (onToggleFavorite != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xBB16151E))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                        .clickable(onClick = onToggleFavorite),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (widget.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Favorite",
+                        tint = if (widget.isFavorite) SlateColors.AccentLavender else Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
 
         if (showCreatorFooter) {
@@ -511,7 +540,7 @@ fun WidgetShowcaseCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(11.dp))
                         .background(SlateColors.AccentLavenderSoft),
                     contentAlignment = Alignment.Center
                 ) {
@@ -522,22 +551,17 @@ fun WidgetShowcaseCard(
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = widget.manifest.name,
-                        color = SlateColors.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = widget.manifest.authorHandle,
-                            color = SlateColors.TextSecondary,
-                            style = MaterialTheme.typography.bodySmall
+                            text = widget.manifest.name,
+                            color = SlateColors.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (widget.verifiedCreator) {
                             Icon(
@@ -545,6 +569,33 @@ fun WidgetShowcaseCard(
                                 contentDescription = null,
                                 tint = SlateColors.AccentLime,
                                 modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = widget.manifest.category,
+                            color = SlateColors.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text("·", color = SlateColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = widget.manifest.defaultSize.replace('x', '×'),
+                            color = SlateColors.TextMuted,
+                            fontFamily = SlateMonoFont,
+                            fontSize = 11.sp
+                        )
+                        if (widget.manifest.authorHandle.isNotBlank()) {
+                            Text("·", color = SlateColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = widget.manifest.authorHandle,
+                                color = SlateColors.TextMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -590,23 +641,33 @@ fun CollectionCollageCard(
     val end = parseHexColor(collection.backdropEndHex, SlateColors.MeshTeal)
     val heroWidgets = collection.featuredHeroIds.mapNotNull { id ->
         widgets.find { it.manifest.id == id }
+    }.ifEmpty {
+        collection.widgetIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }
     }.ifEmpty { widgets.take(3) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
 
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(SlateColors.SurfaceCard)
+            .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
+            .padding(bottom = 12.dp)
     ) {
         MeshBackdrop(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(152.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(18.dp)),
+                .height(146.dp)
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
             startColor = start,
             midColor = mid,
             endColor = end
         ) {
+            val dx = with(density) { 18.dp.toPx() }
+            val dyTop = with(density) { (-16).dp.toPx() }
+            val dyMid = with(density) { 4.dp.toPx() }
+            val dyBot = with(density) { 24.dp.toPx() }
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 heroWidgets.getOrNull(0)?.let { w ->
                     SlateWidgetPreview(
@@ -614,11 +675,12 @@ fun CollectionCollageCard(
                         snapshot = snapshot,
                         compact = true,
                         modifier = Modifier
-                            .size(width = 110.dp, height = 74.dp)
+                            .size(width = 114.dp, height = 66.dp)
                             .graphicsLayer {
-                                translationX = -22f
-                                translationY = -18f
+                                translationX = -dx
+                                translationY = dyTop
                                 rotationZ = -6f
+                                shadowElevation = 10f
                             }
                     )
                 }
@@ -628,11 +690,12 @@ fun CollectionCollageCard(
                         snapshot = snapshot,
                         compact = true,
                         modifier = Modifier
-                            .size(width = 110.dp, height = 74.dp)
+                            .size(width = 114.dp, height = 66.dp)
                             .graphicsLayer {
-                                translationX = 22f
-                                translationY = 4f
+                                translationX = dx
+                                translationY = dyMid
                                 rotationZ = 5f
+                                shadowElevation = 12f
                             }
                     )
                 }
@@ -642,28 +705,62 @@ fun CollectionCollageCard(
                         snapshot = snapshot,
                         compact = true,
                         modifier = Modifier
-                            .size(width = 122.dp, height = 80.dp)
+                            .size(width = 126.dp, height = 72.dp)
                             .graphicsLayer {
-                                translationY = 26f
+                                translationY = dyBot
                                 rotationZ = -1f
+                                shadowElevation = 14f
                             }
                     )
                 }
             }
+            // Subtle bottom vignette + count badge
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Transparent, Color(0x880B0A10))
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xAA0B0A10))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    "${collection.widgetIds.size}",
+                    color = Color.White,
+                    fontFamily = SlateMonoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = collection.title,
-            color = SlateColors.TextPrimary,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = "${collection.widgetIds.size} widgets · ${collection.visibility.replaceFirstChar { it.uppercaseChar() }}",
-            color = SlateColors.TextSecondary,
-            style = MaterialTheme.typography.bodySmall
-        )
+        Spacer(Modifier.height(10.dp))
+        Column(modifier = Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = collection.title,
+                color = SlateColors.TextPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (collection.isUserCreated) "Personal · ${collection.widgetIds.size} widgets"
+                else collection.tags.firstOrNull()?.let { "$it · ${collection.widgetIds.size} widgets" }
+                    ?: "${collection.widgetIds.size} widgets",
+                color = SlateColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -672,7 +769,7 @@ enum class BottomNavTab(val label: String) {
     EXPLORE("Explore"),
     CREATE("Create"),
     COLLECTIONS("Collections"),
-    PROFILE("Profile")
+    PROFILE("Account")
 }
 
 @Composable
@@ -681,52 +778,83 @@ fun SlateBottomBar(
     onSelectTab: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(SlateColors.BgCanvas.copy(alpha = 0.96f))
-            .border(width = 1.dp, color = SlateColors.BorderSubtle.copy(alpha = 0.55f))
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
+            .background(SlateColors.BgCanvas.copy(alpha = 0.97f))
     ) {
-        BottomNavTab.entries.forEach { tab ->
-            val active = tab == selectedTab
-            val icon = when (tab) {
-                BottomNavTab.HOME -> Icons.Rounded.Home
-                BottomNavTab.EXPLORE -> Icons.Rounded.Explore
-                BottomNavTab.CREATE -> Icons.Rounded.Add
-                BottomNavTab.COLLECTIONS -> Icons.Rounded.Layers
-                BottomNavTab.PROFILE -> Icons.Rounded.Person
-            }
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onSelectTab(tab) }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Box(
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.12f), Color.Transparent)
+                    )
+                )
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomNavTab.entries.forEach { tab ->
+                val active = tab == selectedTab
+                val isCreate = tab == BottomNavTab.CREATE
+                val icon = when (tab) {
+                    BottomNavTab.HOME -> Icons.Rounded.Home
+                    BottomNavTab.EXPLORE -> Icons.Rounded.Explore
+                    BottomNavTab.CREATE -> Icons.Rounded.Add
+                    BottomNavTab.COLLECTIONS -> Icons.Rounded.Layers
+                    BottomNavTab.PROFILE -> Icons.Rounded.Person
+                }
+                Column(
                     modifier = Modifier
-                        .size(width = 48.dp, height = 28.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (active) SlateColors.AccentLavenderSoft else Color.Transparent),
-                    contentAlignment = Alignment.Center
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelectTab(tab) }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = tab.label,
-                        tint = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
-                        modifier = Modifier.size(22.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(width = if (isCreate) 42.dp else 48.dp, height = 30.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                when {
+                                    isCreate -> SlateColors.AccentLavender
+                                    active -> SlateColors.AccentLavenderSoft
+                                    else -> Color.Transparent
+                                }
+                            )
+                            .border(
+                                width = if (active && !isCreate) 1.dp else 0.dp,
+                                color = if (active && !isCreate) SlateColors.AccentLavender.copy(alpha = 0.35f) else Color.Transparent,
+                                shape = RoundedCornerShape(999.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = tab.label,
+                            tint = when {
+                                isCreate -> SlateColors.OnLavender
+                                active -> SlateColors.AccentLavender
+                                else -> SlateColors.TextSecondary
+                            },
+                            modifier = Modifier.size(if (isCreate) 20.dp else 21.dp)
+                        )
+                    }
+                    Text(
+                        text = tab.label,
+                        color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                     )
                 }
-                Text(
-                    text = tab.label,
-                    color = if (active) SlateColors.AccentLavender else SlateColors.TextSecondary,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp
-                )
             }
         }
     }

@@ -95,6 +95,7 @@ fun SlateWidgetPreview(
         "starter-finance-tracker" -> FinanceTrackerPreview(widget, compact, modifier)
         "starter-retro-crt" -> RetroCrtPreview(widget, snapshot, compact, modifier)
         "starter-quick-note" -> QuickNotePreview(widget, compact, modifier)
+        "starter-connectivity-hub" -> ConnectivityHubPreview(snapshot, compact, modifier)
         else -> if (!compact) {
             SlateLiveWebViewPreview(
                 widget = widget,
@@ -387,32 +388,59 @@ private fun WavyMediaPreview(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF2B2145), SlateColors.SurfaceCard)))
-            .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
-            .padding(if (compact) 9.dp else 14.dp),
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF281F44), Color(0xFF13111C))
+                )
+            )
+            .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.34f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 13.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            // Layered album art card
             Box(
                 modifier = Modifier
-                    .size(if (compact) 22.dp else 36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(accent.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
+                    .size(if (compact) 26.dp else 44.dp)
+                    .clip(RoundedCornerShape(if (compact) 8.dp else 12.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(SlateColors.AccentLavender, Color(0xFF4C1D95), Color(0xFF0F172A))
+                        )
+                    )
             ) {
-                Icon(
-                    Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(if (compact) 14.dp else 20.dp)
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = SlateColors.AccentLime,
+                        radius = size.minDimension * 0.14f,
+                        center = Offset(size.width * 0.7f, size.height * 0.3f)
+                    )
+                    val hill = Path().apply {
+                        moveTo(0f, size.height * 0.75f)
+                        quadraticTo(size.width * 0.35f, size.height * 0.45f, size.width * 0.65f, size.height * 0.72f)
+                        lineTo(size.width, size.height * 0.6f)
+                        lineTo(size.width, size.height)
+                        lineTo(0f, size.height)
+                        close()
+                    }
+                    drawPath(hill, color = Color(0xAA0B0A10))
+                }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(if (compact) 7.dp else 10.dp))
             Column(modifier = Modifier.weight(1f)) {
+                if (!compact) {
+                    Text(
+                        "● NOW PLAYING",
+                        color = SlateColors.AccentLime,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp
+                    )
+                }
                 Text(
                     snapshot.displayValues["media-title"] ?: "Afterglow",
                     color = SlateColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = if (compact) 9.sp else 14.sp,
                     maxLines = 1
                 )
@@ -423,12 +451,29 @@ private fun WavyMediaPreview(
                     maxLines = 1
                 )
             }
+            if (!compact) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.height(16.dp)
+                ) {
+                    listOf(7.dp, 15.dp, 10.dp, 13.dp).forEach { h ->
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(h)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(SlateColors.AccentLime)
+                        )
+                    }
+                }
+            }
         }
-        // Expressive wavy scrubber
+        // Expressive gradient progress bar
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compact) 10.dp else 16.dp)
+                .height(if (compact) 8.dp else 12.dp)
         ) {
             val midY = size.height / 2f
             val path = Path().apply {
@@ -436,33 +481,57 @@ private fun WavyMediaPreview(
                 var x = 0f
                 val activeW = size.width * 0.62f
                 while (x <= activeW) {
-                    val y = midY + sin(x / 10f) * (size.height * 0.28f)
+                    val y = midY + sin(x / 8f) * (size.height * 0.28f)
                     lineTo(x, y)
-                    x += 4f
+                    x += 3f
                 }
             }
-            drawPath(path, color = SlateColors.AccentLime, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, color = SlateColors.AccentLime, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round))
             drawLine(
-                color = SlateColors.BorderSubtle,
+                color = Color.White.copy(alpha = 0.16f),
                 start = Offset(size.width * 0.64f, midY),
                 end = Offset(size.width, midY),
-                strokeWidth = 3.dp.toPx(),
+                strokeWidth = 2.6.dp.toPx(),
                 cap = StrokeCap.Round
             )
         }
         if (!compact) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.SkipPrevious, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(accent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Pause, null, tint = SlateColors.OnLavender, modifier = Modifier.size(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.SkipPrevious, null, tint = SlateColors.TextPrimary, modifier = Modifier.size(14.dp))
+                    }
+                    Box(
+                        modifier = Modifier.size(28.dp).clip(CircleShape).background(SlateColors.AccentLime),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Pause, null, tint = SlateColors.OnLavender, modifier = Modifier.size(16.dp))
+                    }
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.SkipNext, null, tint = SlateColors.TextPrimary, modifier = Modifier.size(14.dp))
+                    }
                 }
-                Icon(Icons.Rounded.SkipNext, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(18.dp))
+                Text(
+                    "HI-FI",
+                    color = SlateColors.AccentLavender,
+                    fontFamily = SlateMonoFont,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SlateColors.AccentLavenderSoft)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
             }
         }
     }
@@ -791,5 +860,50 @@ private fun QuickNotePreview(
             maxLines = 2
         )
         Text(author, color = Color(0xFFFB923C), fontSize = if (compact) 7.sp else 10.sp)
+    }
+}
+
+@Composable
+private fun ConnectivityHubPreview(
+    snapshot: SlateTokenEngine.Snapshot,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val wifiState = snapshot.displayValues["wifi-state"] ?: "Offline"
+    val netStatus = snapshot.displayValues["network-status"] ?: wifiState
+    val vpn = snapshot.displayValues["vpn-state"] ?: "Off"
+    val btBat = snapshot.displayValues["bt-battery"] ?: "88%"
+    val online = !wifiState.equals("Offline", ignoreCase = true)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF101A2B), Color(0xFF0C1018))))
+            .border(1.dp, Color(0xFF60A5FA).copy(alpha = 0.34f), RoundedCornerShape(if (compact) 14.dp else 20.dp))
+            .padding(if (compact) 8.dp else 13.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (online) SlateColors.SuccessGreen else SlateColors.TextMuted))
+                Text(netStatus, color = Color(0xFF93C5FD), fontFamily = SlateMonoFont, fontSize = if (compact) 7.sp else 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (!compact) {
+                Text("VPN $vpn", color = SlateColors.TextSecondary, fontFamily = SlateMonoFont, fontSize = 9.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.05f)).padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 6.dp)
+            ) {
+                Text("WI-FI", color = SlateColors.TextMuted, fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
+                Text(wifiState, color = SlateColors.TextPrimary, fontSize = if (compact) 8.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.05f)).padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 6.dp)
+            ) {
+                Text("BT", color = SlateColors.TextMuted, fontSize = if (compact) 6.sp else 8.sp, fontWeight = FontWeight.Bold)
+                Text(btBat, color = SlateColors.TextPrimary, fontSize = if (compact) 8.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
     }
 }

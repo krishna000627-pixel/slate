@@ -114,7 +114,8 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                 "starter-material-vitals",
                 "starter-finance-tracker",
                 "starter-retro-crt",
-                "starter-quick-note"
+                "starter-quick-note",
+                "starter-connectivity-hub"
             )
             SlateStarterCatalog.starters.forEach { starter ->
                 val existing = existingById[starter.manifest.id]
@@ -133,9 +134,12 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
                     saveDraft(merged, recordVersion = false)
                 }
             }
-            val existingColIds = db.collectionDao().getAll().map { it.id }.toSet()
+            val existingCols = db.collectionDao().getAll().associateBy { it.id }
             SlateStarterCatalog.curatedCollections.forEach { col ->
-                if (col.id !in existingColIds) {
+                val saved = existingCols[col.id]?.let {
+                    runCatching { SlateZipCodec.json.decodeFromString<SlateCollection>(it.collectionJson) }.getOrNull()
+                }
+                if (saved == null || !saved.isUserCreated) {
                     saveCollection(col)
                 }
             }
@@ -349,6 +353,13 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
         )
         saveCollection(col)
         showMessage("Created collection \"$cleanTitle\"")
+    }
+
+    fun deleteCollection(collectionId: String) {
+        viewModelScope.launch {
+            db.collectionDao().deleteById(collectionId)
+            showMessage("Deleted collection")
+        }
     }
 
     fun generateWithAi(prompt: String, size: WidgetSize, onReady: (SlateWidgetPackage) -> Unit) {

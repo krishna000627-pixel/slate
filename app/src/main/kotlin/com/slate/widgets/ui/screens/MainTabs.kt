@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileDownload
@@ -61,6 +62,9 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
@@ -125,10 +129,10 @@ fun HomeScreen(
     onOpenCollections: () -> Unit,
     onOpenCreate: () -> Unit,
     onOpenWidget: (String) -> Unit,
-    onQuickAdd: (SlateWidgetPackage) -> Unit
+    onQuickAdd: (SlateWidgetPackage) -> Unit,
+    onToggleFavorite: (String) -> Unit = {}
 ) {
     var showStarters by remember { mutableStateOf(true) }
-    var showChecklist by remember { mutableStateOf(true) }
     var typedHint by remember { mutableStateOf("") }
     var showCursor by remember { mutableStateOf(true) }
 
@@ -225,7 +229,15 @@ fun HomeScreen(
                 ),
                 label = "pulse_alpha"
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val wifiState = snapshot.displayValues["wifi-state"] ?: "Offline"
+                val cellType = snapshot.displayValues["cell-type"] ?: "Offline"
+                val netLabel = when {
+                    wifiState.equals("Connected", ignoreCase = true) -> "Wi-Fi"
+                    !cellType.equals("Offline", ignoreCase = true) && !cellType.equals("None", ignoreCase = true) -> cellType
+                    else -> "Offline"
+                }
+                val isOnline = netLabel != "Offline"
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         Modifier
@@ -237,45 +249,22 @@ fun HomeScreen(
                     Text("$liveCount live · ${widgets.size} widgets", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(
+                        if (isOnline) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
+                        null,
+                        tint = if (isOnline) SlateColors.SuccessGreen else SlateColors.TextMuted,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(netLabel, color = if (isOnline) SlateColors.TextSecondary else SlateColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.BatteryStd, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(14.dp))
-                    Text("<0.1% today", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(snapshot.displayValues["battery-pct"] ?: "—", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
 
-        // Getting Started Checklist Card (no paywall / gift banner)
-        if (showChecklist) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(SlateColors.SurfaceCard)
-                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("GETTING STARTED", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                        Text(
-                            "Hide",
-                            color = SlateColors.TextMuted,
-                            fontSize = 11.sp,
-                            modifier = Modifier.clickable { showChecklist = false }
-                        )
-                    }
-                    ChecklistStepRow("Add a widget to your Home", done = liveCount > 0, onClick = onOpenExplore)
-                    ChecklistStepRow("Explore collections", done = exploredCollectionsDone, onClick = onOpenCollections)
-                    ChecklistStepRow("Try the widget maker", done = triedMakerDone, onClick = onOpenCreate)
-                }
-            }
-        }
-
-        // Hero Prompt Card ("Describe a widget")
+        // Hero Prompt Card ("Describe a widget") — sits cleanly right at top
         item {
             Column(
                 modifier = Modifier
@@ -451,13 +440,14 @@ fun HomeScreen(
                 letterSpacing = 1.2.sp
             )
         }
-        items(widgets.take(4), key = { it.manifest.id }) { widget ->
+        items(widgets.take(6), key = { it.manifest.id }) { widget ->
             WidgetShowcaseCard(
                 widget = widget,
                 snapshot = snapshot,
                 isPinnedBadge = widget.isPinned,
                 onClick = { onOpenWidget(widget.manifest.id) },
-                onQuickAdd = { onQuickAdd(widget) }
+                onQuickAdd = { onQuickAdd(widget) },
+                onToggleFavorite = { onToggleFavorite(widget.manifest.id) }
             )
         }
     }
@@ -469,6 +459,7 @@ fun ExploreScreen(
     snapshot: SlateTokenEngine.Snapshot,
     onOpenWidget: (String) -> Unit,
     onQuickAdd: (SlateWidgetPackage) -> Unit,
+    onToggleFavorite: (String) -> Unit = {},
     onOpenQr: () -> Unit
 ) {
     var feedTab by remember { mutableIntStateOf(0) }
@@ -476,15 +467,20 @@ fun ExploreScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
 
-    val categories = listOf("All", "Battery", "Calendar", "Weather", "Media", "Health", "Clock")
+    val categories = listOf("All", "Clock", "Battery", "Weather", "Media", "Health", "Calendar", "Network", "Utilities")
     val filtered = remember(widgets, selectedCategory, query, feedTab) {
         widgets.filter { w ->
             val catOk = selectedCategory == "All" || w.manifest.category.equals(selectedCategory, ignoreCase = true)
+            val favOk = feedTab != 2 || w.isFavorite
             val qOk = query.isBlank() || w.manifest.name.contains(query, ignoreCase = true) ||
-                w.manifest.description.contains(query, ignoreCase = true)
-            catOk && qOk
+                w.manifest.description.contains(query, ignoreCase = true) ||
+                w.manifest.category.contains(query, ignoreCase = true)
+            catOk && favOk && qOk
         }.let { list ->
-            if (feedTab == 1) list.reversed() else list
+            when (feedTab) {
+                1 -> list.sortedByDescending { it.updatedAtMillis }
+                else -> list
+            }
         }
     }
 
@@ -561,20 +557,56 @@ fun ExploreScreen(
                         "Media" -> Icons.Rounded.MusicNote
                         "Health" -> Icons.Rounded.FitnessCenter
                         "Clock" -> Icons.Rounded.Schedule
+                        "Network" -> Icons.Rounded.Wifi
+                        "Utilities" -> Icons.Rounded.Tune
                         else -> Icons.Rounded.Star
                     }
                 }
             )
         }
 
-        items(filtered, key = { it.manifest.id }) { widget ->
-            WidgetShowcaseCard(
-                widget = widget,
-                snapshot = snapshot,
-                isPinnedBadge = widget.manifest.id == "starter-clock-progress" && selectedCategory == "All",
-                onClick = { onOpenWidget(widget.manifest.id) },
-                onQuickAdd = { onQuickAdd(widget) }
-            )
+        if (filtered.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(SlateColors.SurfaceCard)
+                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                        .padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        if (feedTab == 2) Icons.Rounded.Favorite else Icons.Rounded.Search,
+                        null,
+                        tint = SlateColors.TextMuted,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        if (feedTab == 2) "No favorite widgets yet" else "No matching widgets",
+                        color = SlateColors.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        if (feedTab == 2) "Tap the heart on any widget card to save it here." else "Try another search or category.",
+                        color = SlateColors.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            items(filtered, key = { it.manifest.id }) { widget ->
+                WidgetShowcaseCard(
+                    widget = widget,
+                    snapshot = snapshot,
+                    isPinnedBadge = widget.isPinned,
+                    onClick = { onOpenWidget(widget.manifest.id) },
+                    onQuickAdd = { onQuickAdd(widget) },
+                    onToggleFavorite = { onToggleFavorite(widget.manifest.id) }
+                )
+            }
         }
     }
 }
@@ -588,45 +620,155 @@ fun CollectionsScreen(
     onCreateCollection: (String, String) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf("Featured") }
+    var selectedTag by remember { mutableStateOf("All") }
+
+    val tags = remember(collections) {
+        val dynamic = collections.flatMap { it.tags }.distinct().sorted()
+        listOf("All") + dynamic.take(6)
+    }
+
+    val displayed = remember(collections, query, sortMode, selectedTag) {
+        collections.filter { col ->
+            val qOk = query.isBlank() || col.title.contains(query, ignoreCase = true) ||
+                col.description.contains(query, ignoreCase = true) ||
+                col.tags.any { it.contains(query, ignoreCase = true) }
+            val tagOk = selectedTag == "All" || col.tags.any { it.equals(selectedTag, ignoreCase = true) }
+            val mineOk = sortMode != "Mine" || col.isUserCreated
+            qOk && tagOk && mineOk
+        }.let { list ->
+            when (sortMode) {
+                "Most widgets" -> list.sortedByDescending { it.widgetIds.size }
+                "A–Z" -> list.sortedBy { it.title.lowercase() }
+                "Mine" -> list.sortedBy { it.title.lowercase() }
+                else -> list
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SlateColors.BgCanvas)
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Collections", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
-            IconButton(
-                onClick = { showCreateDialog = true },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(SlateColors.SurfaceCard)
-                    .border(1.dp, SlateColors.BorderSubtle, CircleShape)
-            ) {
-                Icon(Icons.Rounded.Add, "New collection", tint = SlateColors.TextPrimary)
+            Column {
+                Text("Collections", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
+                Text("${displayed.size} curated packs", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SlateColors.SurfaceCard)
+                        .border(1.dp, SlateColors.BorderSubtle, CircleShape)
+                        .clickable { searchOpen = !searchOpen },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search, "Search", tint = SlateColors.TextPrimary, modifier = Modifier.size(19.dp))
+                }
+                IconButton(
+                    onClick = { showCreateDialog = true },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SlateColors.AccentLavender)
+                ) {
+                    Icon(Icons.Rounded.Add, "New collection", tint = SlateColors.OnLavender)
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            modifier = Modifier.fillMaxSize()
+        if (searchOpen) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search collections or tags…") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Sort pills row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(collections, key = { it.id }) { col ->
-                CollectionCollageCard(
-                    collection = col,
-                    widgets = widgets,
-                    snapshot = snapshot,
-                    onClick = { onOpenCollection(col.id) }
+            listOf("Featured", "Most widgets", "A–Z", "Mine").forEach { mode ->
+                val active = mode == sortMode
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) SlateColors.AccentLime else SlateColors.SurfaceCard)
+                        .border(1.dp, if (active) SlateColors.AccentLime else SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
+                        .clickable { sortMode = mode }
+                        .padding(horizontal = 13.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        mode,
+                        color = if (active) SlateColors.OnLavender else SlateColors.TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        // Tag filter row
+        FilterChipRow(
+            chips = tags,
+            selected = selectedTag,
+            onSelect = { selectedTag = it }
+        )
+
+        if (displayed.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(SlateColors.SurfaceCard)
+                    .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.Layers, null, tint = SlateColors.TextMuted, modifier = Modifier.size(28.dp))
+                Text("No collections match", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (sortMode == "Mine") "Tap + to create your own personal collection." else "Try clearing filters or search.",
+                    color = SlateColors.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
                 )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(displayed, key = { it.id }) { col ->
+                    CollectionCollageCard(
+                        collection = col,
+                        widgets = widgets,
+                        snapshot = snapshot,
+                        onClick = { onOpenCollection(col.id) }
+                    )
+                }
             }
         }
     }
@@ -667,13 +809,15 @@ fun CollectionDetailScreen(
     snapshot: SlateTokenEngine.Snapshot,
     onBack: () -> Unit,
     onShare: () -> Unit,
-    onOpenWidget: (String) -> Unit
+    onOpenWidget: (String) -> Unit,
+    onDeleteCollection: ((String) -> Unit)? = null
 ) {
     val start = parseHexColor(collection.backdropStartHex, SlateColors.MeshIndigo)
     val mid = parseHexColor(collection.backdropMidHex, SlateColors.MeshSlate)
     val end = parseHexColor(collection.backdropEndHex, SlateColors.MeshTeal)
     val colWidgets = collection.widgetIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }.ifEmpty { widgets }
     val heroWidgets = collection.featuredHeroIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }.ifEmpty { colWidgets.take(3) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -757,8 +901,15 @@ fun CollectionDetailScreen(
                         IconButton(onClick = onBack) {
                             Icon(Icons.Rounded.ChevronLeft, "Back", tint = Color.White)
                         }
-                        IconButton(onClick = onShare) {
-                            Icon(Icons.Rounded.Share, "Share", tint = Color.White)
+                        Row {
+                            if (collection.isUserCreated && onDeleteCollection != null) {
+                                IconButton(onClick = { confirmDelete = true }) {
+                                    Icon(Icons.Rounded.DeleteOutline, "Delete collection", tint = SlateColors.ErrorRed)
+                                }
+                            }
+                            IconButton(onClick = onShare) {
+                                Icon(Icons.Rounded.Share, "Share", tint = Color.White)
+                            }
                         }
                     }
 
@@ -821,19 +972,47 @@ fun CollectionDetailScreen(
             )
         }
     }
+
+    if (confirmDelete && onDeleteCollection != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = SlateColors.SurfaceSheet,
+            title = { Text("Delete \"${collection.title}\"?", color = SlateColors.TextPrimary) },
+            text = { Text("This removes the collection only. Your widgets stay safe.", color = SlateColors.TextSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmDelete = false
+                        onDeleteCollection(collection.id)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.ErrorRed, contentColor = Color.White)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 @Composable
 fun ProfileScreen(
     displayName: String,
     userHandle: String,
+    darkMode: Boolean,
     tempUnit: String,
     timeFormat: String,
+    weekStarts: String,
+    distanceUnit: String,
+    aiProvider: String,
+    hasAiKey: Boolean,
     widgetCount: Int,
     collectionCount: Int,
     remixCount: Int,
     liveCount: Int,
     onUpdateProfile: (String, String) -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onUpdateUnits: (String, String, String, String) -> Unit,
     onOpenSettings: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
@@ -853,7 +1032,7 @@ fun ProfileScreen(
             .background(SlateColors.BgCanvas)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -861,110 +1040,98 @@ fun ProfileScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Account", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(SlateColors.SuccessTint)
-                        .border(1.dp, SlateColors.SuccessGreen.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(SlateColors.SuccessGreen)
-                    )
-                    Text("Local · Offline", color = SlateColors.SuccessGreen, fontFamily = SlateMonoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(SlateColors.SurfaceCard)
-                        .border(1.dp, SlateColors.BorderSubtle, CircleShape)
-                ) {
-                    Icon(Icons.Rounded.Settings, "Settings", tint = SlateColors.TextPrimary)
-                }
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(SlateColors.SurfaceCard)
+                    .border(1.dp, SlateColors.BorderSubtle, CircleShape)
+            ) {
+                Icon(Icons.Rounded.Settings, "Settings", tint = SlateColors.TextPrimary)
             }
         }
 
-        // Local Account Profile Card
+        // Sleek compact profile header + slim single-row stats bar
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF1F1A31), SlateColors.SurfaceCard)
+                        listOf(Color(0xFF1F1932), SlateColors.SurfaceCard)
                     )
                 )
-                .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.28f), RoundedCornerShape(24.dp))
-                .padding(18.dp),
+                .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(54.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.sweepGradient(
                                 listOf(SlateColors.AccentLavender, SlateColors.AccentLime, SlateColors.AccentSky, SlateColors.AccentLavender)
                             )
                         )
-                        .padding(2.5.dp),
+                        .padding(2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
-                            .background(Color(0xFF161322)),
+                            .background(Color(0xFF14111F)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            initials,
-                            color = SlateColors.TextPrimary,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp
-                        )
+                        Text(initials, color = SlateColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                     }
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(displayName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    Text(userHandle, color = SlateColors.AccentLavender, fontFamily = SlateMonoFont, fontSize = 12.sp, maxLines = 1)
-                    Text("On-device profile · No login required", color = SlateColors.TextMuted, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(userHandle, color = SlateColors.AccentLavender, fontFamily = SlateMonoFont, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(SlateColors.SuccessTint)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(Modifier.size(5.dp).clip(CircleShape).background(SlateColors.SuccessGreen))
+                            Text("Offline", color = SlateColors.SuccessGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-                OutlinedButton(
-                    onClick = { showEditProfile = true },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                        .clickable { showEditProfile = true }
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
-                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Edit", fontSize = 12.sp)
+                    Text("Edit", color = SlateColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
+            }
+
+            // Hairline divider + slim 4-stat horizontal bar
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                InlineStat("Widgets", "$widgetCount", SlateColors.AccentLavender)
+                InlineStat("Remixes", "$remixCount", SlateColors.AccentLime)
+                InlineStat("Packs", "$collectionCount", SlateColors.AccentSky)
+                InlineStat("Live", "$liveCount", SlateColors.SuccessGreen)
             }
         }
 
-        // 4-Stat Grid (2x2 clean layout)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LocalStatTile("Widgets", "$widgetCount", SlateColors.AccentLavender, Modifier.weight(1f))
-            LocalStatTile("Remixes", "$remixCount", SlateColors.AccentLime, Modifier.weight(1f))
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LocalStatTile("Collections", "$collectionCount", SlateColors.AccentSky, Modifier.weight(1f))
-            LocalStatTile("Live pinned", "$liveCount", SlateColors.SuccessGreen, Modifier.weight(1f))
-        }
-
-        // Backup & restore card
+        // Quick Preferences Card (real working inline toggles!)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -974,16 +1141,45 @@ fun ProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Local Backup", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Export every widget and collection as a single .slate-backup.zip file (API secrets stay safely on this phone).",
-                color = SlateColors.TextSecondary,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text("QUICK PREFERENCES", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("OLED Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+                    Text(if (darkMode) "Pure dark surfaces" else "Soft light mode", color = SlateColors.TextSecondary, fontSize = 11.sp)
+                }
+                Switch(checked = darkMode, onCheckedChange = onToggleDarkMode)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.55f)))
+            QuickUnitRow("Temperature", listOf("°C", "°F"), tempUnit) {
+                onUpdateUnits(it, timeFormat, weekStarts, distanceUnit)
+            }
+            QuickUnitRow("Clock format", listOf("12h", "24h"), timeFormat) {
+                onUpdateUnits(tempUnit, it, weekStarts, distanceUnit)
+            }
+            QuickUnitRow("Distance", listOf("km", "mi"), distanceUnit) {
+                onUpdateUnits(tempUnit, timeFormat, weekStarts, it)
+            }
+        }
+
+        // Backup & restore row
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("WORKSPACE BACKUP", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = onExportBackup,
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).height(44.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SlateColors.AccentLavender,
@@ -992,21 +1188,21 @@ fun ProfileScreen(
                 ) {
                     Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Backup", fontWeight = FontWeight.Bold)
+                    Text("Backup", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 OutlinedButton(
                     onClick = onImportBackup,
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).height(44.dp),
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Restore")
+                    Text("Restore", fontSize = 13.sp)
                 }
             }
         }
 
-        // Account & Settings rows
+        // AI Provider & Privacy Vault Row
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1016,26 +1212,19 @@ fun ProfileScreen(
         ) {
             AccountActionRow(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "AI Providers & Keys",
-                subtitle = "Bring your own key or use free prompt links",
+                title = "AI Provider · ${aiProvider.replaceFirstChar { it.uppercaseChar() }}",
+                subtitle = if (hasAiKey) "API key saved encrypted in Keystore" else "Free prompt link mode · Add optional key",
                 onClick = onOpenSettings
             )
-            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.6f)))
-            AccountActionRow(
-                icon = Icons.Rounded.Tune,
-                title = "Units & Preferences",
-                subtitle = "$tempUnit · $timeFormat · Dark OLED theme",
-                onClick = onOpenSettings
-            )
-            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.6f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.55f)))
             AccountActionRow(
                 icon = Icons.Rounded.Lock,
-                title = "Private by default",
-                subtitle = "Zero accounts, zero paywall, encrypted vault",
+                title = "Privacy & Keystore Vault",
+                subtitle = "100% local · Zero login · Zero paywall",
                 onClick = onOpenSettings
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
     }
 
     if (showEditProfile) {
@@ -1077,6 +1266,52 @@ fun ProfileScreen(
                 TextButton(onClick = { showEditProfile = false }) { Text("Cancel") }
             }
         )
+    }
+}
+
+@Composable
+private fun InlineStat(label: String, value: String, accent: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(value, color = accent, fontFamily = SlateMonoFont, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = SlateColors.TextMuted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun QuickUnitRow(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(SlateColors.BgCanvas)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            options.forEach { opt ->
+                val active = opt == selected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) SlateColors.AccentLavender else Color.Transparent)
+                        .clickable { onSelect(opt) }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        opt,
+                        color = if (active) SlateColors.OnLavender else SlateColors.TextSecondary,
+                        fontFamily = SlateMonoFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 
