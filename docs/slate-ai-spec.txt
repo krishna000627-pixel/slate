@@ -10,7 +10,17 @@ Build a single `.slate` widget ZIP archive (files at ZIP root, no wrapper folder
    FORBID: `<html>`, `<head>`, `<body>`, `<style>`, `<script>`, `<link>`, `<meta>`, `<title>`.
 3. `widget.css` — Include `main { container-type: size; min-height: 100%; box-sizing: border-box; }`. Use `cqmin` sizing, `html.dark`/`html.light`, and `var(--accent)`.
 4. `widget.js` — Classic JS ONLY (NO `import`/`export`, NO `setInterval`, NO `localStorage`/`sessionStorage`). Persist state with `window.slate.setInput(key, value)`.
-5. `inputs.json` — `{"inputs":[{"key":"label","label":"Label","type":"text","defaultValue":"Hi"}]}` (max 16 inputs).
+5. `inputs.json` — **Schema-driven Pre-Add Setup Sheet** (max 16 inputs). Slate builds custom setup cards ONLY from the inputs you declare here:
+   - `{"inputs":[{"key":"city","label":"City","type":"text","defaultValue":"Pune","description":"City for weather"}]}`
+   - Types: `text` | `number` (stepper) | `toggle` (switch) | `select` (pills + `options`) | `color` (swatches) | `date` | `timezone` | `url` | `image` (background URL) | `list` (add/remove items) | `secret` (Keystore-only).
+   - Slate also provides universal Size, Accent colour, Card colour (`Ink`/`Wallpaper`), and Background (`Card`/`Transparent`/`Image`).
+
+## Live Interactive State (MUST actually work!)
+- Buttons, counters, checkboxes, and toggles MUST update immediately via `window.slate.setInput(key, value)` and read via `window.slate.getInput(key, fallback)`.
+
+## Responsive Layout Rules (`2×2`, `4×2`, `4×4`)
+- Put `min-width: 0; overflow: hidden;` on flex/grid children so headers & numbers NEVER collide or overflow.
+- Use `clamp(minPx, Ncqmin, maxPx)` for font sizes and `@container (max-width: 190px)` to simplify secondary labels in `2×2` (`160×160 dp`).
 
 ## Live Token Engine (3 matching spellings)
 - Template: `{{time}}`, `{{date}}`, `{{battery-pct}}`, `{{battery-state}}`, `{{temp}}`, `{{weather-condition}}`, `{{aqi}}`, `{{humidity}}`, `{{wind}}`, `{{city}}`, `{{steps}}`, `{{steps-pct}}`, `{{media-title}}`, `{{media-artist}}`, `{{next-event}}`, `{{next-event-time}}`, `{{bt-device}}`, `{{bt-battery}}`

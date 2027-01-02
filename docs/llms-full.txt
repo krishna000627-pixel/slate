@@ -103,18 +103,22 @@ Only declare permissions the widget actually reads. Unpermitted or unavailable t
   - `window.slate.setInput(key, value)` — persist a user input across renders
   - `window.slate.action(name)` — trigger any built-in declarative action
 
-### `inputs.json`
+### `inputs.json` (Schema-Driven Setup Sheet)
+Slate builds each widget's **Pre-Add Setup Sheet** strictly from the inputs declared in `inputs.json` (plus universal Size, Accent colour, Card colour `Ink`/`Wallpaper`, and Background `Card`/`Transparent`/`Image`).
 Maximum **16** inputs, **12** fields per list item, **50** list items, **16** select options.
-Allowed `type` values: `text`, `number`, `toggle`, `select`, `color`, `date`, `timezone`, `url`, `image`, `list`, `secret`.
+Allowed `type` values: `text`, `number` (stepper), `toggle` (switch), `select` (pills), `color` (swatches), `date`, `timezone`, `url`, `image` (background URL), `list` (dynamic add/remove items), `secret`.
 ```json
 {
   "inputs": [
-    {"key": "city", "label": "City", "type": "text", "defaultValue": "Local"},
+    {"key": "city", "label": "City", "type": "text", "defaultValue": "Pune", "description": "Shown in weather subtitle."},
+    {"key": "show_aqi", "label": "Show AQI", "type": "toggle", "defaultValue": "true"},
     {"key": "accent", "label": "Accent Color", "type": "color", "defaultValue": "#A78BFA"},
     {"key": "mode", "label": "Display Mode", "type": "select", "defaultValue": "compact", "options": ["compact", "detailed"]}
   ]
 }
 ```
+- **Interactive state rule:** buttons, checkboxes, counters, and toggles MUST persist changes immediately via `window.slate.setInput(key, value)` and read via `window.slate.getInput(key, fallback)`.
+- **Responsive layout rule:** add `min-width: 0; overflow: hidden;` on flex/grid children, use `clamp(minPx, Ncqmin, maxPx)` for readable type, and `@container (max-width: 190px)` to simplify secondary labels in `2×2` (`160×160 dp`) widgets.
 Note: `secret` inputs are stored encrypted in Android Keystore and are NEVER exported inside `.slate` or `.slate-backup.zip` archives.
 
 ---

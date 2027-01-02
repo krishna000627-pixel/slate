@@ -45,18 +45,20 @@ object SlateAiSpecGenerator {
                FORBID: <html>, <head>, <body>, <style>, <script>, <link>, <meta>, <title>.
             3. ${BrandConfig.CSS_FILE} — container-type: size; min-height: 100%; box-sizing: border-box; on main. Use cqmin units, html.dark/html.light, and var(--accent).
             4. ${BrandConfig.JS_FILE} — classic JS only (no import/export, no setInterval, no localStorage). Persist state via ${BrandConfig.JS_BRIDGE}.setInput(key, value).
-            5. ${BrandConfig.INPUTS_FILE} — up to ${BrandConfig.MAX_INPUTS} user-configurable inputs.
+            5. ${BrandConfig.INPUTS_FILE} — Schema-driven setup sheet! Declare up to ${BrandConfig.MAX_INPUTS} inputs using:
+               type: "text" | "number" | "toggle" | "select" | "color" | "date" | "timezone" | "url" | "image" | "list" | "secret".
+               Slate automatically renders the exact setup card for each declared input before adding to Home (plus universal Accent, Card colour Ink/Wallpaper, Size, and Card/Transparent/Image background).
+               Do NOT invent unrelated habit lists on non-habit widgets.
 
-            Live token engine (all 3 spellings match):
-            - HTML/CSS: {{battery-pct}}, {{time}}, {{date}}, {{temp}}, {{weather-condition}}, {{steps}}, {{media-title}}
-            - JS: ${BrandConfig.JS_BRIDGE}.batteryPct, ${BrandConfig.JS_BRIDGE}.data["next-event"]
-            - CSS normalized (0.0–1.0): var(--battery), var(--day-progress), var(--steps)
+            Interactive state & JS rule:
+            - Make buttons, toggles, checklists & counters ACTUALLY work via `${BrandConfig.JS_BRIDGE}.setInput(key, value)` and read with `${BrandConfig.JS_BRIDGE}.getInput(key, fallback)`.
 
-            Built-in actions (${BrandConfig.ATTR_ACTION}="..."):
-            block-open | refresh | play-pause | next | previous | timer-toggle | torch | open-url | text-input:<name> | broadcast:<name>
+            Responsive layout guardrails (MUST fit 2×2, 4×2, and 4×4 cleanly):
+            - Always add `min-width: 0; overflow: hidden;` on flex/grid children.
+            - Use `clamp(minPx, Ncqmin, maxPx)` so text never overlaps headers or clips numbers at 2×2 (`160×160 dp`).
+            - Use `@container (max-width: 190px)` to hide secondary labels in compact 2×2 slots.
 
-            Design style: Dark OLED (#0B0A10 / #16151E), accent #A78BFA (lavender) or #CCFF3F (lime), crisp rounded geometry.
-            Image backgrounds: You can add rich backgrounds with local `assets/bg.png` (inside ZIP), CSS `background-image: url('{{input.bg_image}}')`, or SVG artwork (`background-size: cover; background-position: center;` + dark overlay scrim for readable text).
+            Image backgrounds: Add rich backgrounds with `assets/bg.png` (inside ZIP), CSS `background-image: url('{{input.bg_image}}')` (`type: "image"` input), or inline SVG artwork with a dark readability scrim.
             No third-party brand names. Output each file clearly labeled so I can save it as a ${BrandConfig.FILE_EXT} archive.
         """.trimIndent()
     }

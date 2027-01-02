@@ -112,6 +112,8 @@ fun HomeScreen(
     liveCount: Int,
     isGenerating: Boolean,
     promptText: String,
+    exploredCollectionsDone: Boolean = false,
+    triedMakerDone: Boolean = false,
     onPromptChange: (String) -> Unit,
     onSubmitPrompt: (String) -> Unit,
     onOpenSendToAi: () -> Unit,
@@ -264,8 +266,8 @@ fun HomeScreen(
                         )
                     }
                     ChecklistStepRow("Add a widget to your Home", done = liveCount > 0, onClick = onOpenExplore)
-                    ChecklistStepRow("Explore collections", done = false, onClick = onOpenCollections)
-                    ChecklistStepRow("Try the widget maker", done = false, onClick = onOpenCreate)
+                    ChecklistStepRow("Explore collections", done = exploredCollectionsDone, onClick = onOpenCollections)
+                    ChecklistStepRow("Try the widget maker", done = triedMakerDone, onClick = onOpenCreate)
                 }
             }
         }

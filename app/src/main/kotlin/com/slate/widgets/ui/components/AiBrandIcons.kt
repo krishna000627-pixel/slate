@@ -77,19 +77,27 @@ fun AiBrandBadge(
                 }
 
                 AiBrand.CHATGPT -> {
-                    // Clean hexagonal knot ring
-                    val stroke = Stroke(width = (this.size.minDimension * 0.11f).coerceAtLeast(1.3f), cap = StrokeCap.Round)
-                    val petR = r * 0.56f
-                    val dist = r * 0.36f
-                    for (i in 0 until 6) {
-                        val angle = (i * 60.0) * PI / 180.0
-                        val px = cx + (dist * cos(angle)).toFloat()
-                        val py = cy + (dist * sin(angle)).toFloat()
-                        drawCircle(
+                    // Clean hexagonal outline + inner ring (stays razor-sharp at 22dp)
+                    val stroke = Stroke(width = (this.size.minDimension * 0.11f).coerceAtLeast(1.3f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val hex = Path().apply {
+                        for (i in 0 until 6) {
+                            val angle = ((i * 60.0) - 30.0) * PI / 180.0
+                            val px = cx + (r * 0.92f * cos(angle)).toFloat()
+                            val py = cy + (r * 0.92f * sin(angle)).toFloat()
+                            if (i == 0) moveTo(px, py) else lineTo(px, py)
+                        }
+                        close()
+                    }
+                    drawPath(hex, color = brand.accent, style = stroke)
+                    drawCircle(color = Color.White, radius = r * 0.36f, center = Offset(cx, cy), style = stroke)
+                    for (i in 0 until 3) {
+                        val angle = ((i * 120.0) - 30.0) * PI / 180.0
+                        drawLine(
                             color = Color.White,
-                            radius = petR * 0.72f,
-                            center = Offset(px, py),
-                            style = stroke
+                            start = Offset(cx + (r * 0.36f * cos(angle)).toFloat(), cy + (r * 0.36f * sin(angle)).toFloat()),
+                            end = Offset(cx + (r * 0.92f * cos(angle)).toFloat(), cy + (r * 0.92f * sin(angle)).toFloat()),
+                            strokeWidth = stroke.width,
+                            cap = StrokeCap.Round
                         )
                     }
                 }

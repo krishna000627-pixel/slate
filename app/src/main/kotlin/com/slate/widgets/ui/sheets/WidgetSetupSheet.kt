@@ -3,6 +3,7 @@ package com.slate.widgets.ui.sheets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.ToggleOn
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,11 +35,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,16 +48,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slate.widgets.model.InputType
+import com.slate.widgets.model.SlateInputDefinition
 import com.slate.widgets.model.SlateWidgetPackage
+import com.slate.widgets.ui.components.parseHexColor
 import com.slate.widgets.ui.theme.SlateColors
+import com.slate.widgets.ui.theme.SlateMonoFont
 
 /**
- * Pre-Add Widget Setup Sheet ("Filled in once, then kept on this phone.")
- * Matches concept UI: list items with + Add item, custom title/inputs, Card colour (Ink / Wallpaper),
- * Background (Card / Transparent), filled lavender Add to Home, Reset, and Not now.
+ * Dynamic, schema-driven Pre-Add Widget Setup Sheet.
+ * Renders ONLY the widget's real `inputsSchema` fields (text, number, toggle, select,
+ * color, date, url, image, list) plus universal appearance cards (Accent, Card colour,
+ * Background incl. Image URL support). Never shows fake habit lists on non-habit widgets.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,19 +73,31 @@ fun WidgetSetupSheet(
     onDismiss: () -> Unit,
     onAddToHome: (SlateWidgetPackage, String) -> Unit
 ) {
-    val initialList = remember(widget.manifest.id) {
-        widget.inputValues["items"]
-            ?.split("\n")
-            ?.filter { it.isNotBlank() }
-            ?: listOf("Drink a glass of water", "Ten minute walk", "Read five pages")
+    val schemaInputs = widget.inputsSchema.inputs
+    val values = remember(widget.manifest.id) {
+        mutableStateMapOf<String, String>().apply {
+            schemaInputs.forEach { def ->
+                put(def.key, widget.inputValues[def.key] ?: def.defaultValue)
+            }
+            putAll(widget.inputValues)
+        }
     }
-    val listItems = remember(widget.manifest.id) { mutableStateListOf(*initialList.toTypedArray()) }
-    var newItemText by remember { mutableStateOf("") }
-    var listName by remember(widget.manifest.id) {
-        mutableStateOf(widget.inputValues["title"] ?: widget.inputValues["habit_label"] ?: widget.manifest.name)
+
+    var accentHex by remember(widget.manifest.id) {
+        mutableStateOf(widget.inputValues["accent"] ?: widget.manifest.accentHex)
     }
-    var cardColorMode by remember { mutableStateOf("Ink") }
-    var backgroundMode by remember { mutableStateOf("Card") }
+    var cardColorMode by remember(widget.manifest.id) {
+        mutableStateOf(widget.inputValues["card_color"]?.replaceFirstChar { it.uppercaseChar() } ?: "Ink")
+    }
+    var backgroundMode by remember(widget.manifest.id) {
+        mutableStateOf(widget.inputValues["background_mode"]?.replaceFirstChar { it.uppercaseChar() } ?: "Card")
+    }
+    var bgImageUrl by remember(widget.manifest.id) {
+        mutableStateOf(widget.inputValues["bg_image"].orEmpty())
+    }
+    var customSize by remember(sizeKey) { mutableStateOf(sizeKey) }
+
+    val accentSwatches = listOf("#A78BFA", "#CCFF3F", "#5EEAD4", "#60A5FA", "#4ADE80", "#FB923C", "#F472B6")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,88 +115,199 @@ fun WidgetSetupSheet(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(widget.manifest.name, color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Filled in once, then kept on this phone.",
+                    if (schemaInputs.isEmpty()) "Choose size and appearance before pinning."
+                    else "Filled in once, then kept on this phone.",
                     color = SlateColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
 
-            // Items / Habits card
-            SetupCard(
-                title = "Items",
-                note = "Up to 8 short items, about 30 characters each."
-            ) {
-                listItems.forEachIndexed { idx, item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SlateColors.SurfaceSheet)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+            // Dynamic schema-driven input cards (unique to each widget!)
+            schemaInputs.forEach { def ->
+                val current = values[def.key] ?: def.defaultValue
+                when (def.type) {
+                    InputType.list -> ListInputCard(
+                        def = def,
+                        rawValue = current,
+                        onChange = { values[def.key] = it }
+                    )
+
+                    InputType.toggle -> SetupCard(
+                        icon = Icons.Rounded.ToggleOn,
+                        title = def.label,
+                        note = def.description.ifBlank { "Toggle this option on or off." }
                     ) {
-                        Text(item, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = "Remove",
-                            tint = SlateColors.TextMuted,
-                            modifier = Modifier.size(16.dp).clickable { listItems.removeAt(idx) }
-                        )
-                    }
-                }
-                if (listItems.size < 8) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = newItemText,
-                            onValueChange = { if (it.length <= 32) newItemText = it },
-                            placeholder = { Text("Add an item…", fontSize = 13.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SlateColors.SurfaceSheet)
-                                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    val clean = newItemText.trim()
-                                    if (clean.isNotBlank()) {
-                                        listItems.add(clean)
-                                        newItemText = ""
-                                    }
-                                }
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Rounded.Add, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
-                                Text("Add", color = SlateColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            val checked = current.equals("true", ignoreCase = true) || current == "1"
+                            Text(if (checked) "Enabled" else "Disabled", color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                            Switch(
+                                checked = checked,
+                                onCheckedChange = { values[def.key] = if (it) "true" else "false" }
+                            )
+                        }
+                    }
+
+                    InputType.number -> SetupCard(
+                        icon = Icons.Rounded.Tune,
+                        title = def.label,
+                        note = def.description.ifBlank { "Adjust the numeric value." }
+                    ) {
+                        val num = current.toIntOrNull() ?: def.defaultValue.toIntOrNull() ?: 0
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(SlateColors.SurfaceSheet)
+                                    .clickable { values[def.key] = (num - 1).coerceAtLeast(0).toString() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Remove, "Decrease", tint = SlateColors.TextPrimary)
+                            }
+                            Text(
+                                "$num",
+                                color = SlateColors.AccentLime,
+                                fontFamily = SlateMonoFont,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(SlateColors.SurfaceSheet)
+                                    .clickable { values[def.key] = (num + 1).toString() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Add, "Increase", tint = SlateColors.TextPrimary)
                             }
                         }
                     }
+
+                    InputType.select -> SetupCard(
+                        icon = Icons.Rounded.Tune,
+                        title = def.label,
+                        note = def.description.ifBlank { "Pick one option." }
+                    ) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            def.options.ifEmpty { listOf(def.defaultValue) }.forEach { opt ->
+                                SetupPill(opt, active = current == opt) { values[def.key] = opt }
+                            }
+                        }
+                    }
+
+                    InputType.color -> SetupCard(
+                        icon = Icons.Rounded.Palette,
+                        title = def.label,
+                        note = def.description.ifBlank { "Pick a highlight color." }
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            accentSwatches.forEach { hex ->
+                                val active = current.equals(hex, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(parseHexColor(hex))
+                                        .border(if (active) 2.5.dp else 0.dp, Color.White, CircleShape)
+                                        .clickable { values[def.key] = hex }
+                                )
+                            }
+                        }
+                    }
+
+                    InputType.image -> SetupCard(
+                        icon = Icons.Rounded.Image,
+                        title = def.label,
+                        note = def.description.ifBlank { "Paste an HTTPS image URL for the background." }
+                    ) {
+                        OutlinedTextField(
+                            value = current,
+                            onValueChange = { values[def.key] = it },
+                            placeholder = { Text("https://example.com/bg.jpg", fontSize = 13.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    InputType.date -> SetupCard(
+                        icon = Icons.Rounded.CalendarMonth,
+                        title = def.label,
+                        note = def.description.ifBlank { "Format: YYYY-MM-DD" }
+                    ) {
+                        OutlinedTextField(
+                            value = current,
+                            onValueChange = { values[def.key] = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    else -> SetupCard(
+                        icon = Icons.Rounded.TextFields,
+                        title = def.label,
+                        note = def.description.ifBlank { "Kept locally on your phone." }
+                    ) {
+                        OutlinedTextField(
+                            value = current,
+                            onValueChange = { values[def.key] = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
 
-            // List name / title card
+            // Universal Widget Size Card
             SetupCard(
-                title = "Widget label",
-                note = "Optional. Shown on the top line, up to 24 characters."
+                icon = Icons.Rounded.Tune,
+                title = "Widget size",
+                note = "You can also resize on your home screen later."
             ) {
-                OutlinedTextField(
-                    value = listName,
-                    onValueChange = { if (it.length <= 24) listName = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    widget.manifest.supportedSizes
+                        .filter { it in listOf("2x2", "4x2", "4x4") }
+                        .ifEmpty { listOf("2x2", "4x2", "4x4") }
+                        .forEach { sz ->
+                            SetupPill(sz.replace('x', '×'), active = customSize == sz) { customSize = sz }
+                        }
+                }
             }
 
-            // Card colour card
+            // Universal Accent Card
             SetupCard(
+                icon = Icons.Rounded.Palette,
+                title = "Accent colour",
+                note = "Applies immediately to rings, progress bars, and highlights."
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    accentSwatches.forEach { hex ->
+                        val active = accentHex.equals(hex, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(parseHexColor(hex))
+                                .border(if (active) 2.5.dp else 0.dp, Color.White, CircleShape)
+                                .clickable { accentHex = hex }
+                        )
+                    }
+                }
+            }
+
+            // Card colour mode
+            SetupCard(
+                icon = Icons.Rounded.Palette,
                 title = "Card colour",
                 note = "Ink keeps this widget's own palette. Wallpaper tints the card with Material You colours."
             ) {
@@ -180,34 +318,57 @@ fun WidgetSetupSheet(
                 }
             }
 
-            // Background card
+            // Background mode (Card / Transparent / Image)
             SetupCard(
+                icon = Icons.Rounded.Image,
                 title = "Background",
-                note = "Card keeps the coloured fill. Transparent sits straight on your wallpaper."
+                note = "Card keeps the fill. Transparent floats on your wallpaper. Image adds a photo behind the widget."
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Card", "Transparent").forEach { mode ->
+                    listOf("Card", "Transparent", "Image").forEach { mode ->
                         SetupPill(mode, active = backgroundMode == mode) { backgroundMode = mode }
                     }
+                }
+                if (backgroundMode == "Image") {
+                    OutlinedTextField(
+                        value = bgImageUrl,
+                        onValueChange = { bgImageUrl = it },
+                        placeholder = { Text("https://... background image URL", fontSize = 13.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
-                    val updatedInputs = widget.inputValues.toMutableMap().apply {
-                        put("title", listName.trim().ifBlank { widget.manifest.name })
-                        put("items", listItems.joinToString("\n"))
+                    val updatedInputs = values.toMutableMap().apply {
+                        put("accent", accentHex)
                         put("card_color", cardColorMode.lowercase())
                         put("background_mode", backgroundMode.lowercase())
+                        if (backgroundMode == "Image" && bgImageUrl.isNotBlank()) {
+                            put("bg_image", bgImageUrl.trim())
+                        }
                     }
-                    val updatedCss = if (backgroundMode == "Transparent") {
-                        widget.css.replace(Regex("""background\s*:\s*#[0-9a-fA-F]{6}\s*;"""), "background: transparent;")
-                    } else {
-                        widget.css
+                    var updatedCss = widget.css
+                    when (backgroundMode) {
+                        "Transparent" -> {
+                            updatedCss = updatedCss.replace(
+                                Regex("""(main[^{]*\{[^}]*?)background\s*:\s*[^;]+;""", RegexOption.DOT_MATCHES_ALL),
+                                "$1background: transparent;"
+                            )
+                        }
+                        "Image" -> if (bgImageUrl.startsWith("https://")) {
+                            updatedCss = "$updatedCss\nmain { background-image: linear-gradient(180deg, rgba(11,10,16,0.38), rgba(11,10,16,0.78)), url('${bgImageUrl.trim()}') !important; background-size: cover !important; background-position: center !important; }"
+                        }
                     }
-                    val updated = widget.copy(inputValues = updatedInputs, css = updatedCss)
-                    onAddToHome(updated, sizeKey)
+                    val updated = widget.copy(
+                        manifest = widget.manifest.copy(accentHex = accentHex, defaultSize = customSize),
+                        inputValues = updatedInputs,
+                        css = updatedCss
+                    )
+                    onAddToHome(updated, customSize)
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -220,7 +381,11 @@ fun WidgetSetupSheet(
                 Text("Add to Home", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     "Reset",
                     color = SlateColors.TextPrimary,
@@ -228,16 +393,16 @@ fun WidgetSetupSheet(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .clickable {
-                            listName = widget.manifest.name
+                            schemaInputs.forEach { def -> values[def.key] = def.defaultValue }
+                            accentHex = widget.manifest.accentHex
                             cardColorMode = "Ink"
                             backgroundMode = "Card"
-                            listItems.clear()
-                            listItems.addAll(initialList)
+                            bgImageUrl = ""
+                            customSize = widget.manifest.defaultSize
                         }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .padding(horizontal = 18.dp, vertical = 6.dp)
                 )
-            }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.width(12.dp))
                 Text(
                     "Not now",
                     color = SlateColors.TextMuted,
@@ -245,7 +410,7 @@ fun WidgetSetupSheet(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .clickable(onClick = onDismiss)
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = 18.dp, vertical = 6.dp)
                 )
             }
         }
@@ -253,7 +418,81 @@ fun WidgetSetupSheet(
 }
 
 @Composable
-private fun SetupCard(title: String, note: String, content: @Composable () -> Unit) {
+private fun ListInputCard(
+    def: SlateInputDefinition,
+    rawValue: String,
+    onChange: (String) -> Unit
+) {
+    val items = rawValue.split("\n").filter { it.isNotBlank() }
+    var draftText by remember { mutableStateOf("") }
+
+    SetupCard(
+        icon = Icons.Rounded.Tune,
+        title = def.label,
+        note = def.description.ifBlank { "Up to 8 short items." }
+    ) {
+        items.forEachIndexed { idx, item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SlateColors.SurfaceSheet)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(item, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Remove",
+                    tint = SlateColors.TextMuted,
+                    modifier = Modifier.size(16.dp).clickable {
+                        val updated = items.filterIndexed { i, _ -> i != idx }
+                        onChange(updated.joinToString("\n"))
+                    }
+                )
+            }
+        }
+        if (items.size < 8) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = draftText,
+                    onValueChange = { if (it.length <= 40) draftText = it },
+                    placeholder = { Text("Add an item…", fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SlateColors.SurfaceSheet)
+                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(12.dp))
+                        .clickable {
+                            val clean = draftText.trim()
+                            if (clean.isNotBlank()) {
+                                onChange((items + clean).joinToString("\n"))
+                                draftText = ""
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Rounded.Add, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
+                        Text("Add", color = SlateColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(icon: ImageVector, title: String, note: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -268,7 +507,7 @@ private fun SetupCard(title: String, note: String, content: @Composable () -> Un
                 Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(SlateColors.AccentLavenderSoft),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Tune, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
+                Icon(icon, null, tint = SlateColors.AccentLavender, modifier = Modifier.size(16.dp))
             }
             Text(title, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
         }
@@ -285,7 +524,7 @@ private fun SetupPill(label: String, active: Boolean, onClick: () -> Unit) {
             .background(if (active) SlateColors.AccentLavenderSoft else SlateColors.SurfaceSheet)
             .border(1.dp, if (active) SlateColors.AccentLavender else SlateColors.BorderSubtle, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 15.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

@@ -135,6 +135,8 @@ private fun SlateAppRoot(
     var showPresetPicker by remember { mutableStateOf(false) }
     var showCodeRef by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
+    var exploredCollectionsDone by remember { mutableStateOf(false) }
+    var triedMakerDone by remember { mutableStateOf(false) }
     var pendingSetupWidget by remember { mutableStateOf<Pair<com.slate.widgets.model.SlateWidgetPackage, String>?>(null) }
 
     val snackbarHost = remember { SnackbarHostState() }
@@ -222,16 +224,30 @@ private fun SlateAppRoot(
                         promptText = promptText,
                         onPromptChange = { promptText = it },
                         onSubmitPrompt = { p ->
-                            vm.generateWithAi(p, WidgetSize.S_4X2) { built ->
-                                promptText = ""
-                                route = MainRoute.WidgetDetail(built.manifest.id)
+                            if (vm.hasApiKey(prefs.aiProvider) || prefs.aiProvider == "ollama") {
+                                vm.generateWithAi(p, WidgetSize.S_4X2) { built ->
+                                    promptText = ""
+                                    route = MainRoute.WidgetDetail(built.manifest.id)
+                                }
+                            } else {
+                                // No API key yet: open Send to your AI prefilled with the user's prompt in 1 tap!
+                                showSendToAiSheet = true
                             }
                         },
+                        exploredCollectionsDone = exploredCollectionsDone,
+                        triedMakerDone = triedMakerDone,
                         onOpenSendToAi = { showSendToAiSheet = true },
                         onOpenQr = { showQrScanner = true },
                         onOpenExplore = { selectedTab = BottomNavTab.EXPLORE; route = MainRoute.Explore },
-                        onOpenCollections = { selectedTab = BottomNavTab.COLLECTIONS; route = MainRoute.Collections },
-                        onOpenCreate = { showNewWidgetSheet = true },
+                        onOpenCollections = {
+                            exploredCollectionsDone = true
+                            selectedTab = BottomNavTab.COLLECTIONS
+                            route = MainRoute.Collections
+                        },
+                        onOpenCreate = {
+                            triedMakerDone = true
+                            showNewWidgetSheet = true
+                        },
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
                         onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize }
                     )

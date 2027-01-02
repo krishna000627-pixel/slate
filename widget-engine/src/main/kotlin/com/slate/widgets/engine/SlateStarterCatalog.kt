@@ -34,7 +34,7 @@ object SlateStarterCatalog {
             html = """
                 <main data-slate-action="refresh" class="card">
                   <div class="left">
-                    <div class="top-bar"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="top-bar"><span></span><span></span><span></span><span></span><span></span></div>
                     <svg viewBox="0 0 12 12" class="donut" shape-rendering="crispEdges">
                       <rect x="3" y="2" width="6" height="1" fill="#1F2937"/>
                       <rect x="2" y="3" width="1" height="1" fill="#1F2937"/><rect x="9" y="3" width="1" height="1" fill="#1F2937"/>
@@ -50,40 +50,47 @@ object SlateStarterCatalog {
                     <div class="steps-row"><span class="num">{{steps}}</span><span class="lbl">STEPS</span></div>
                   </div>
                   <div class="right">
-                    <div class="hdr"><span>SUMMARY</span><span>{{day-short}} · {{time}}</span></div>
+                    <div class="hdr"><span class="hdr-title">SUMMARY</span><span class="hdr-time">{{day-short}}</span></div>
                     <div class="grid">
-                      <div><b class="mint">{{battery-pct}}</b><small>BATTERY</small></div>
-                      <div><b>{{notif-count}}</b><small>ALERTS</small></div>
-                      <div><b class="mint">{{temp}}</b><small>WEATHER</small></div>
-                      <div><b>{{events-today}}</b><small>EVENTS</small></div>
+                      <div class="cell"><b class="mint">{{battery-pct}}</b><small>BATTERY</small></div>
+                      <div class="cell"><b>{{notif-count}}</b><small>ALERTS</small></div>
+                      <div class="cell"><b class="mint">{{temp}}</b><small>WEATHER</small></div>
+                      <div class="cell"><b>{{events-today}}</b><small>EVENTS</small></div>
                     </div>
                   </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.card {
-                  container-type: size; height: 100%; min-height: 100%;
-                  background: #06211B; border-radius: 16cqmin; padding: 7cqmin;
-                  border: 1.5px solid #134E4A; display: flex; gap: 7cqmin;
+                  container-type: size; height: 100%; min-height: 100%; width: 100%;
+                  background: #06211B; border-radius: 14cqmin; padding: 6cqmin;
+                  border: 1.5px solid #134E4A; display: flex; gap: 6cqmin; overflow: hidden;
                   font-family: ui-monospace, monospace; color: #ECFDF5;
                 }
                 .left {
-                  width: 38%; background: radial-gradient(circle, rgba(6,78,59,0.22) 1px, transparent 1px), #5EEAD4;
-                  background-size: 5px 5px; border-radius: 10cqmin; padding: 6cqmin;
-                  display: flex; flex-direction: column; justify-content: space-between; color: #052E2B;
+                  width: 39%; min-width: 0; background: radial-gradient(circle, rgba(6,78,59,0.22) 1px, transparent 1px), #5EEAD4;
+                  background-size: 5px 5px; border-radius: 10cqmin; padding: 5cqmin;
+                  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+                  color: #052E2B; overflow: hidden;
                 }
-                .top-bar { display: flex; gap: 2px; }
-                .top-bar span { flex: 1; height: 4px; border-radius: 2px; background: rgba(5,46,43,0.32); }
-                .donut { width: 72%; align-self: center; }
-                .steps-row { display: flex; justify-content: space-between; align-items: baseline; }
-                .num { font-size: 10cqmin; font-weight: 800; }
-                .lbl { font-size: 5.5cqmin; font-weight: 700; opacity: 0.78; }
-                .right { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 2cqmin 2cqmin 2cqmin 0; }
-                .hdr { display: flex; justify-content: space-between; font-size: 6cqmin; color: #6EE7B7; letter-spacing: 0.08em; border-bottom: 1px solid rgba(94,234,212,0.2); padding-bottom: 3cqmin; }
-                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6cqmin; }
-                b { display: block; font-size: 13cqmin; color: #ECFDF5; line-height: 1.1; }
+                .top-bar { display: flex; gap: 2px; width: 100%; }
+                .top-bar span { flex: 1; height: 3px; border-radius: 2px; background: rgba(5,46,43,0.34); }
+                .donut { width: 68%; max-width: 68px; height: auto; flex-shrink: 0; }
+                .steps-row { width: 100%; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+                .num { font-size: clamp(10px, 9.5cqmin, 18px); font-weight: 800; white-space: nowrap; }
+                .lbl { font-size: clamp(7px, 5cqmin, 10px); font-weight: 700; opacity: 0.78; letter-spacing: 0.06em; }
+                .right { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 1cqmin 0; overflow: hidden; }
+                .hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: clamp(7px, 5.5cqmin, 11px); color: #6EE7B7; letter-spacing: 0.06em; border-bottom: 1px solid rgba(94,234,212,0.22); padding-bottom: 3px; }
+                .hdr-title, .hdr-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 5cqmin 6cqmin; }
+                .cell { min-width: 0; overflow: hidden; }
+                b { display: block; font-size: clamp(11px, 11cqmin, 20px); color: #ECFDF5; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                 b.mint { color: #5EEAD4; }
-                small { font-size: 5.5cqmin; color: #6EE7B7; opacity: 0.72; letter-spacing: 0.06em; }
+                small { display: block; font-size: clamp(6px, 4.8cqmin, 9px); color: #6EE7B7; opacity: 0.72; letter-spacing: 0.05em; white-space: nowrap; }
+                @container (max-width: 190px) {
+                  .hdr-time { display: none; }
+                  .donut { width: 78%; }
+                }
             """.trimIndent(),
             verifiedCreator = true,
             followersLabel = "18.4k"
@@ -304,36 +311,57 @@ object SlateStarterCatalog {
             ),
             inputsSchema = SlateInputsSchema(
                 inputs = listOf(
-                    SlateInputDefinition("habit_label", "Habit Name", InputType.text, "Hydration"),
-                    SlateInputDefinition("count", "Count", InputType.number, "5"),
-                    SlateInputDefinition("goal", "Daily Goal", InputType.number, "8")
+                    SlateInputDefinition("habit_label", "Habit Name", InputType.text, "Hydration", description = "Shown at the top of the card."),
+                    SlateInputDefinition("count", "Current Count", InputType.number, "5", description = "Tap + or - inside the widget to update live."),
+                    SlateInputDefinition("goal", "Daily Goal", InputType.number, "8", description = "Target number for today.")
                 )
             ),
             inputValues = mapOf("habit_label" to "Hydration", "count" to "5", "goal" to "8"),
             html = """
-                <main data-slate-action="text-input:count" class="card">
-                  <div class="lbl">{{habit_label}}</div>
+                <main data-slate-action="block-open" class="card">
+                  <div class="row">
+                    <span class="lbl">{{habit_label}}</span>
+                    <button id="btnReset" class="rst">↺</button>
+                  </div>
                   <div class="num">{{count}}<span>/{{goal}}</span></div>
-                  <div class="cta">Tap to log</div>
+                  <div class="bar"><div id="fill" class="fill"></div></div>
+                  <div class="actions">
+                    <button id="btnMinus" class="step">−</button>
+                    <button id="btnPlus" class="step add">+1</button>
+                  </div>
                 </main>
             """.trimIndent(),
             css = """
                 main.card {
-                  container-type: size;
-                  min-height: 100%;
-                  padding: 12cqmin;
-                  border-radius: 18cqmin;
-                  background: #131B17;
-                  border: 1px solid rgba(74,222,128,0.22);
-                  color: #F5F4F8;
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: space-between;
+                  container-type: size; height: 100%; min-height: 100%;
+                  padding: 10cqmin; border-radius: 18cqmin;
+                  background: #102019; border: 1px solid rgba(74,222,128,0.28);
+                  color: #F5F4F8; display: flex; flex-direction: column; justify-content: space-between;
                 }
-                .lbl { font-size: 9cqmin; color: #4ADE80; font-weight: 600; }
-                .num { font-size: 28cqmin; font-weight: 700; font-family: monospace; }
-                .num span { font-size: 13cqmin; color: #6F6C80; }
-                .cta { font-size: 8cqmin; color: #A4A1B5; }
+                .row { display: flex; justify-content: space-between; align-items: center; }
+                .lbl { font-size: clamp(10px, 8.5cqmin, 14px); color: #4ADE80; font-weight: 700; }
+                .rst { border: none; background: rgba(255,255,255,0.08); color: #A4A1B5; border-radius: 99px; width: 22px; height: 22px; font-size: 12px; }
+                .num { font-size: clamp(22px, 24cqmin, 38px); font-weight: 800; font-family: monospace; line-height: 1; }
+                .num span { font-size: clamp(12px, 12cqmin, 18px); color: #6F6C80; }
+                .bar { height: 6px; border-radius: 99px; background: #1F332A; overflow: hidden; }
+                .fill { height: 100%; width: 62%; background: linear-gradient(90deg, #4ADE80, #CCFF3F); border-radius: 99px; }
+                .actions { display: flex; gap: 8px; }
+                .step { flex: 1; border: none; border-radius: 99px; padding: 6px 0; font-size: 14px; font-weight: 700; background: #1F332A; color: #F5F4F8; }
+                .step.add { background: #4ADE80; color: #052E16; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var c = parseInt(window.slate.getInput("count", "5"), 10) || 0;
+                  var g = Math.max(1, parseInt(window.slate.getInput("goal", "8"), 10) || 8);
+                  var fill = document.getElementById("fill");
+                  if (fill) fill.style.width = Math.min(100, Math.round((c / g) * 100)) + "%";
+                  var p = document.getElementById("btnPlus");
+                  var m = document.getElementById("btnMinus");
+                  var r = document.getElementById("btnReset");
+                  if (p) p.onclick = function() { window.slate.setInput("count", c + 1); };
+                  if (m) m.onclick = function() { window.slate.setInput("count", Math.max(0, c - 1)); };
+                  if (r) r.onclick = function() { window.slate.setInput("count", 0); };
+                })();
             """.trimIndent(),
             primaryInputKey = "habit_label",
             verifiedCreator = false,
@@ -359,44 +387,63 @@ object SlateStarterCatalog {
             ),
             inputsSchema = SlateInputsSchema(
                 inputs = listOf(
-                    SlateInputDefinition("item_1", "Task 1", InputType.text, "Review UI sketches"),
-                    SlateInputDefinition("item_2", "Task 2", InputType.text, "Ship v1 release"),
-                    SlateInputDefinition("item_3", "Task 3", InputType.text, "Evening walk")
+                    SlateInputDefinition("title", "List Title", InputType.text, "TODAY", description = "Heading shown at top left."),
+                    SlateInputDefinition("items", "Tasks", InputType.list, "Review UI sketches\nShip v1 release\nEvening walk", description = "Add up to 8 tasks — tap any row in preview to check off.")
                 )
             ),
             inputValues = mapOf(
-                "item_1" to "Review UI sketches",
-                "item_2" to "Ship v1 release",
-                "item_3" to "Evening walk"
+                "title" to "TODAY",
+                "items" to "Review UI sketches\nShip v1 release\nEvening walk",
+                "done_mask" to "1,0,0"
             ),
             html = """
                 <main data-slate-action="block-open" class="card">
                   <div class="head">
-                    <span>TODAY</span>
-                    <button data-slate-action="text-input:item_1">+ Add</button>
+                    <span>{{title}}</span>
+                    <span id="leftCount" class="badge">2 left</span>
                   </div>
-                  <div class="item">● {{item_1}}</div>
-                  <div class="item">○ {{item_2}}</div>
-                  <div class="item">○ {{item_3}}</div>
+                  <div id="list" class="list"></div>
                 </main>
             """.trimIndent(),
             css = """
                 main.card {
-                  container-type: size;
-                  height: 100%;
-                  min-height: 100%;
-                  padding: 8cqmin;
-                  border-radius: 14cqmin;
-                  background: #16151E;
-                  border: 1px solid rgba(255,255,255,0.08);
-                  color: #F5F4F8;
-                  display: flex;
-                  flex-direction: column;
-                  gap: 6cqmin;
+                  container-type: size; height: 100%; min-height: 100%;
+                  padding: 9cqmin; border-radius: 16cqmin;
+                  background: #16151E; border: 1px solid rgba(255,255,255,0.09);
+                  color: #F5F4F8; display: flex; flex-direction: column; gap: 6cqmin; overflow: hidden;
                 }
-                .head { display: flex; justify-content: space-between; align-items: center; font-size: clamp(10px, 7cqmin, 13px); color: #A4A1B5; }
-                button { border: none; background: rgba(167,139,250,0.18); color: #A78BFA; padding: 2cqmin 6cqmin; border-radius: 99px; font-size: clamp(10px, 7cqmin, 13px); }
-                .item { font-size: clamp(11px, 8.5cqmin, 15px); padding: 4cqmin 6cqmin; background: #1B1A24; border-radius: 6cqmin; }
+                .head { display: flex; justify-content: space-between; align-items: center; font-size: clamp(9px, 7cqmin, 12px); color: #A78BFA; font-weight: 700; letter-spacing: 0.08em; }
+                .badge { background: rgba(204,255,63,0.16); color: #CCFF3F; padding: 2px 8px; border-radius: 99px; font-family: monospace; font-size: 10px; }
+                .list { display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+                .item { display: flex; align-items: center; gap: 8px; font-size: clamp(10px, 8cqmin, 13px); padding: 6px 9px; background: #1D1B28; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); }
+                .item.done { opacity: 0.55; text-decoration: line-through; }
+                .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #6F6C80; flex-shrink: 0; display: grid; place-items: center; font-size: 9px; }
+                .item.done .dot { background: #CCFF3F; border-color: #CCFF3F; color: #0E0B1A; font-weight: 800; }
+            """.trimIndent(),
+            js = """
+                (function() {
+                  var raw = window.slate.getInput("items", "Review UI sketches\nShip v1 release\nEvening walk");
+                  var items = raw.split("\n").filter(function(s) { return s.trim().length > 0; }).slice(0, 6);
+                  var mask = window.slate.getInput("done_mask", "1,0,0").split(",");
+                  var host = document.getElementById("list");
+                  var left = 0;
+                  if (!host) return;
+                  host.innerHTML = "";
+                  items.forEach(function(label, idx) {
+                    var done = mask[idx] === "1";
+                    if (!done) left++;
+                    var row = document.createElement("div");
+                    row.className = "item" + (done ? " done" : "");
+                    row.innerHTML = "<span class='dot'>" + (done ? "✓" : "") + "</span><span>" + label + "</span>";
+                    row.onclick = function() {
+                      mask[idx] = done ? "0" : "1";
+                      window.slate.setInput("done_mask", mask.join(","));
+                    };
+                    host.appendChild(row);
+                  });
+                  var b = document.getElementById("leftCount");
+                  if (b) b.textContent = left + " left";
+                })();
             """.trimIndent(),
             primaryInputKey = "item_1",
             verifiedCreator = true,

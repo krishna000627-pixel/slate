@@ -105,7 +105,12 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             val existingIds = db.draftDao().getAll().map { it.id }.toSet()
-            val flagshipRefreshIds = setOf("starter-clock-progress", "starter-now-playing")
+            val flagshipRefreshIds = setOf(
+                "starter-clock-progress",
+                "starter-now-playing",
+                "starter-habit-counter",
+                "starter-daily-checklist"
+            )
             SlateStarterCatalog.starters.forEach { starter ->
                 if (starter.manifest.id !in existingIds || starter.manifest.id in flagshipRefreshIds) {
                     saveDraft(starter, recordVersion = false)
