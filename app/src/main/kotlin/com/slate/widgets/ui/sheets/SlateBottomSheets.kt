@@ -344,21 +344,25 @@ fun SendToAiSheet(
                 SizeSelectorRow(listOf("2x2", "4x2", "4x4"), sizeKey, onSelect = { sizeKey = it })
             }
 
-            // 2x2 launcher grid
+            // 2x2 link-based launcher grid (direct URL prefill + clipboard backup)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AiAppTile("Claude", "Copy & share", Color(0xFFDF8C59), Modifier.weight(1f)) {
-                    sharePrompt(context, promptText); onCopied("Copied & opened share sheet")
+                AiAppTile("Claude", "Prefills via link", Color(0xFFDF8C59), Modifier.weight(1f)) {
+                    openAiWithLink(context, "https://claude.ai/new?q=", promptText)
+                    onCopied("Opened Claude with prompt (also copied)")
                 }
-                AiAppTile("ChatGPT", "Copy & share", Color(0xFF4ADE80), Modifier.weight(1f)) {
-                    sharePrompt(context, promptText); onCopied("Copied & opened share sheet")
+                AiAppTile("ChatGPT", "Prefills via link", Color(0xFF4ADE80), Modifier.weight(1f)) {
+                    openAiWithLink(context, "https://chatgpt.com/?q=", promptText)
+                    onCopied("Opened ChatGPT with prompt (also copied)")
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AiAppTile("Gemini", "Copy & share", SlateColors.AccentLavender, Modifier.weight(1f)) {
-                    sharePrompt(context, promptText); onCopied("Copied & opened share sheet")
+                AiAppTile("Gemini", "Prefills via link", SlateColors.AccentLavender, Modifier.weight(1f)) {
+                    openAiWithLink(context, "https://gemini.google.com/app?q=", promptText)
+                    onCopied("Opened Gemini with prompt (also copied)")
                 }
-                AiAppTile("Local / Any AI", "Copy prompt", SlateColors.AccentSky, Modifier.weight(1f)) {
-                    copyAndToast(context, promptText); onCopied("Copied prompt for any AI")
+                AiAppTile("Perplexity", "Prefills via link", SlateColors.AccentSky, Modifier.weight(1f)) {
+                    openAiWithLink(context, "https://www.perplexity.ai/search?q=", promptText)
+                    onCopied("Opened Perplexity with prompt (also copied)")
                 }
             }
 
@@ -572,5 +576,20 @@ private fun sharePrompt(context: Context, text: String) {
     }
     runCatching {
         context.startActivity(Intent.createChooser(intent, "Send prompt to your AI"))
+    }
+}
+
+
+private fun openAiWithLink(context: android.content.Context, baseUrl: String, prompt: String) {
+    copyAndToast(context, prompt)
+    runCatching {
+        val encoded = java.net.URLEncoder.encode(prompt, "UTF-8")
+        val uri = android.net.Uri.parse(baseUrl + encoded)
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }.onFailure {
+        sharePrompt(context, prompt)
     }
 }

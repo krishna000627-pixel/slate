@@ -62,7 +62,8 @@ fun SlateWidgetPreview(
     widget: SlateWidgetPackage,
     snapshot: SlateTokenEngine.Snapshot,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    interactive: Boolean = false
 ) {
     val accent = parseHexColor(widget.inputValues["accent"] ?: widget.manifest.accentHex)
     val previewBitmap = remember(widget.manifest.id, widget.previewPng) {
@@ -93,6 +94,7 @@ fun SlateWidgetPreview(
             SlateLiveWebViewPreview(
                 widget = widget,
                 snapshot = snapshot,
+                interactive = interactive,
                 modifier = modifier
                     .clip(RoundedCornerShape(20.dp))
                     .border(1.dp, SlateColors.BorderLight, RoundedCornerShape(20.dp))

@@ -104,9 +104,17 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            if (db.draftDao().count() == 0) {
-                SlateStarterCatalog.starters.forEach { saveDraft(it, recordVersion = false) }
-                SlateStarterCatalog.curatedCollections.forEach { saveCollection(it) }
+            val existingIds = db.draftDao().getAll().map { it.id }.toSet()
+            SlateStarterCatalog.starters.forEach { starter ->
+                if (starter.manifest.id !in existingIds) {
+                    saveDraft(starter, recordVersion = false)
+                }
+            }
+            val existingColIds = db.collectionDao().getAll().map { it.id }.toSet()
+            SlateStarterCatalog.curatedCollections.forEach { col ->
+                if (col.id !in existingColIds) {
+                    saveCollection(col)
+                }
             }
             // Fetch live Open-Meteo HTTPS weather (zero API key) on launch
             SlateLiveProviders.refreshWeather(getApplication())

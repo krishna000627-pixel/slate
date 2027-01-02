@@ -30,6 +30,7 @@ fun SlateLiveWebViewPreview(
     snapshot: SlateTokenEngine.Snapshot,
     modifier: Modifier = Modifier,
     darkMode: Boolean = true,
+    interactive: Boolean = true,
     onActionTriggered: (String) -> Unit = {},
     onJsError: (String) -> Unit = {}
 ) {
@@ -60,6 +61,13 @@ fun SlateLiveWebViewPreview(
                     isVerticalScrollBarEnabled = false
                     isHorizontalScrollBarEnabled = false
                     overScrollMode = View.OVER_SCROLL_NEVER
+                    isEnabled = interactive
+                    isClickable = interactive
+                    isFocusable = interactive
+                    isFocusableInTouchMode = interactive
+                    if (!interactive) {
+                        setOnTouchListener { _, _ -> false }
+                    }
                     settings.javaScriptEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
@@ -102,6 +110,8 @@ fun SlateLiveWebViewPreview(
                 }
             },
             update = { webView ->
+                webView.isEnabled = interactive
+                webView.isClickable = interactive
                 val nextTag = htmlDoc.hashCode()
                 if (webView.tag != nextTag) {
                     webView.tag = nextTag

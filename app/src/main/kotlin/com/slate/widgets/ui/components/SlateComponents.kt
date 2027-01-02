@@ -412,9 +412,16 @@ fun WidgetShowcaseCard(
                 SlateWidgetPreview(
                     widget = widget,
                     snapshot = snapshot,
+                    interactive = false,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(136.dp)
+                )
+                // Click catcher guarantees WebView cards always open WidgetDetail on tap
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(onClick = onClick)
                 )
             }
             if (isPinnedBadge) {

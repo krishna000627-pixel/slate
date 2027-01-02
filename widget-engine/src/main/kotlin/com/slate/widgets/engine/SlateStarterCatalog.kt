@@ -488,8 +488,8 @@ object SlateStarterCatalog {
             html = """
                 <main class="wc" data-slate-action="block-open">
                   <div class="wc-col"><small>LOCAL</small><b>{{time}}</b><span>IST</span></div>
-                  <div class="wc-col"><small>TOKYO</small><b>+3h30</b><span>JST</span></div>
-                  <div class="wc-col"><small>NEW YORK</small><b>-10h30</b><span>EST</span></div>
+                  <div class="wc-col"><small>TOKYO</small><b id="tzTokyo">--:--</b><span>JST</span></div>
+                  <div class="wc-col"><small>NEW YORK</small><b id="tzNy">--:--</b><span>EST</span></div>
                 </main>
             """.trimIndent(),
             css = """
@@ -503,7 +503,16 @@ object SlateStarterCatalog {
                 .wc-col b { font-size: clamp(13px, 10cqmin, 20px); font-family: ui-monospace, monospace; }
                 .wc-col span { font-size: 9px; color: #6F6C80; }
             """.trimIndent(),
-            js = "",
+            js = """
+                function fmt(tz) {
+                  try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(new Date()); }
+                  catch (e) { return '--:--'; }
+                }
+                var t = document.getElementById('tzTokyo');
+                var n = document.getElementById('tzNy');
+                if (t) t.textContent = fmt('Asia/Tokyo');
+                if (n) n.textContent = fmt('America/New_York');
+            """.trimIndent(),
             inputsSchema = SlateInputsSchema()
         ),
         SlateWidgetPackage(
@@ -762,9 +771,9 @@ object SlateStarterCatalog {
                 badges = listOf("Compact"),
                 accentHex = "#A78BFA"
             ),
-            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:monospace;font-size:11px;color:#8E8AA3"><span>M</span><span>T</span><span>W</span><span>T</span><b style="color:#0B0A10;background:#A78BFA;padding:4px 8px;border-radius:99px">F</b><span>S</span><span>S</span></div></main>""",
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:monospace;font-size:11px;color:#8E8AA3"><span data-d="1">M</span><span data-d="2">T</span><span data-d="3">W</span><span data-d="4">T</span><span data-d="5">F</span><span data-d="6">S</span><span data-d="0">S</span></div></main>""",
             css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #14131D; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
-            js = "",
+            js = """(function(){var d=String(new Date().getDay());document.querySelectorAll("[data-d]").forEach(function(el){if(el.getAttribute("data-d")===d){el.style.cssText="color:#0B0A10;background:#A78BFA;padding:4px 8px;border-radius:99px;font-weight:800;";}});})();""",
             inputsSchema = SlateInputsSchema()
         )
         ,
@@ -1026,7 +1035,7 @@ object SlateStarterCatalog {
                 badges = listOf("Telemetry"),
                 accentHex = "#F472B6"
             ),
-            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#F472B6;font-weight:700">MEMORY</small><b style="font-family:monospace;font-size:18px">LIVE</b><div style="height:6px;border-radius:99px;background:#341E2E;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--ram,.5),1)*100%);background:#F472B6"></div></div></div></main>""",
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#F472B6;font-weight:700">MEMORY</small><b style="font-family:monospace;font-size:18px">{{ram-pct}}</b><div style="height:6px;border-radius:99px;background:#341E2E;overflow:hidden"><div style="height:100%;width:calc(clamp(0,var(--ram,.5),1)*100%);background:#F472B6"></div></div></div></main>""",
             css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1D111A; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
             js = "",
             inputsSchema = SlateInputsSchema()
@@ -1202,9 +1211,9 @@ object SlateStarterCatalog {
                 badges = listOf("Health"),
                 accentHex = "#38BDF8"
             ),
-            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#38BDF8;font-weight:700">WATER</small><b style="font-family:monospace;font-size:24px">5 / 8</b><span style="font-size:10px;color:#A4A1B5">glasses today</span></div></main>""",
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#38BDF8;font-weight:700">WATER</small><b id="wlVal" style="font-family:monospace;font-size:24px">0 / 8</b><button id="wlBtn" style="border:0;background:#38BDF8;color:#0B0A10;border-radius:99px;padding:4px 10px;font-weight:800;font-size:10px">+1 Glass</button></div></main>""",
             css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #0E1924; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
-            js = "",
+            js = """(function(){var s=window.slate||{};var n=parseInt((s.getInput&&s.getInput("water_count","0"))||"0",10)||0;var v=document.getElementById("wlVal");var b=document.getElementById("wlBtn");if(v)v.textContent=n+" / 8";if(b)b.addEventListener("click",function(){n=n>=8?0:n+1;if(v)v.textContent=n+" / 8";if(s.setInput)s.setInput("water_count",String(n));});})();""",
             inputsSchema = SlateInputsSchema()
         )
         ,
@@ -1224,9 +1233,9 @@ object SlateStarterCatalog {
                 badges = listOf("Fun"),
                 accentHex = "#FB923C"
             ),
-            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">CHAI</small><b style="font-family:monospace;font-size:26px">2 cups</b><span style="font-size:10px;color:#A4A1B5">keep it calm</span></div></main>""",
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">CHAI</small><b id="chVal" style="font-family:monospace;font-size:24px">0 cups</b><button id="chBtn" style="border:0;background:#FB923C;color:#0B0A10;border-radius:99px;padding:4px 10px;font-weight:800;font-size:10px">+1 Cup</button></div></main>""",
             css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1E140E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
-            js = "",
+            js = """(function(){var s=window.slate||{};var n=parseInt((s.getInput&&s.getInput("chai_count","0"))||"0",10)||0;var v=document.getElementById("chVal");var b=document.getElementById("chBtn");if(v)v.textContent=n+" cups";if(b)b.addEventListener("click",function(){n=n+1;if(v)v.textContent=n+" cups";if(s.setInput)s.setInput("chai_count",String(n));});})();""",
             inputsSchema = SlateInputsSchema()
         )
         ,
@@ -1400,7 +1409,7 @@ object SlateStarterCatalog {
                 badges = listOf("Habit"),
                 accentHex = "#FB923C"
             ),
-            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">STREAK</small><b style="font-family:monospace;font-size:28px">14d</b><span style="font-size:10px;color:#A4A1B5">active run</span></div></main>""",
+            html = """<main data-slate-action="block-open" class="st"><div style="display:flex;flex-direction:column;justify-content:space-between;height:100%"><small style="color:#FB923C;font-weight:700">STREAK</small><b style="font-family:monospace;font-size:24px">{{steps}}</b><span style="font-size:10px;color:#A4A1B5">{{steps-pct}} today</span></div></main>""",
             css = """main.st { container-type: size; width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: #1F140E; border: 1px solid rgba(255,255,255,0.08); color: #F5F4F8; font-family: -apple-system, Roboto, sans-serif; }""",
             js = "",
             inputsSchema = SlateInputsSchema()
