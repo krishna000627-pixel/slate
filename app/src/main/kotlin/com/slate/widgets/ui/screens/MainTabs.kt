@@ -133,7 +133,9 @@ fun HomeScreen(
     onOpenCreate: () -> Unit,
     onOpenWidget: (String) -> Unit,
     onQuickAdd: (SlateWidgetPackage) -> Unit,
-    onToggleFavorite: (String) -> Unit = {}
+    onToggleFavorite: (String) -> Unit = {},
+    resumeWidget: SlateWidgetPackage? = null,
+    onResumeDraft: (String) -> Unit = {}
 ) {
     var showStarters by remember { mutableStateOf(true) }
     var typedHint by remember { mutableStateOf("") }
@@ -263,6 +265,33 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.BatteryStd, null, tint = SlateColors.TextSecondary, modifier = Modifier.size(14.dp))
                     Text(snapshot.displayValues["battery-pct"] ?: "—", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        // Slim one-tap Resume Draft chip (survives Android killing app on low-RAM phones)
+        if (resumeWidget != null) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(SlateColors.SurfaceCard)
+                        .border(1.dp, SlateColors.AccentLime.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                        .clickable { onResumeDraft(resumeWidget.manifest.id) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.Edit, null, tint = SlateColors.AccentLime, modifier = Modifier.size(16.dp))
+                    Text(
+                        "Resume draft: ${resumeWidget.manifest.name}",
+                        color = SlateColors.TextPrimary,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Rounded.ChevronRight, null, tint = SlateColors.AccentLime, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -620,16 +649,16 @@ fun CollectionsScreen(
     widgets: List<SlateWidgetPackage>,
     snapshot: SlateTokenEngine.Snapshot,
     onOpenCollection: (String) -> Unit,
-    onCreateCollection: (String, String) -> Unit
+    onCreateCollection: (String, String, List<String>) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf("All") }
 
-    // Auto-generated "Your Created" collection so new self-made/remixed widgets are always easy to spot
+    // Exact built-in ID check so w-* and starter-* catalog items never leak into "Your Created"
     val userWidgets = remember(widgets) {
-        widgets.filter { !it.manifest.id.startsWith("starter-") }
+        widgets.filter { it.manifest.id !in com.slate.widgets.engine.SlateStarterCatalog.builtInIds }
     }
     val allCollections = remember(collections, userWidgets) {
         if (userWidgets.isNotEmpty()) {
@@ -774,24 +803,75 @@ fun CollectionsScreen(
     if (showCreateDialog) {
         var title by remember { mutableStateOf("") }
         var desc by remember { mutableStateOf("") }
+        var pickerQuery by remember { mutableStateOf("") }
+        var selectedIds by remember { mutableStateOf(setOf<String>()) }
+        val filteredChoices = remember(widgets, pickerQuery) {
+            widgets.filter {
+                pickerQuery.isBlank() ||
+                    it.manifest.name.contains(pickerQuery, ignoreCase = true) ||
+                    it.manifest.category.contains(pickerQuery, ignoreCase = true)
+            }
+        }
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             containerColor = SlateColors.SurfaceSheet,
             title = { Text("New collection", color = SlateColors.TextPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
-                    OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
+                Column(
+                    modifier = Modifier.height(340.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "PICK WIDGETS (${selectedIds.size} selected)",
+                        color = SlateColors.TextMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 0.8.sp
+                    )
+                    OutlinedTextField(
+                        value = pickerQuery,
+                        onValueChange = { pickerQuery = it },
+                        placeholder = { Text("Search widgets…") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    filteredChoices.take(24).forEach { w ->
+                        val checked = w.manifest.id in selectedIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (checked) SlateColors.AccentLavenderSoft else SlateColors.SurfaceCard)
+                                .clickable {
+                                    selectedIds = if (checked) selectedIds - w.manifest.id else selectedIds + w.manifest.id
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                null,
+                                tint = if (checked) SlateColors.AccentLavender else SlateColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(w.manifest.name, color = SlateColors.TextPrimary, fontSize = 13.sp, maxLines = 1)
+                                Text(w.manifest.category, color = SlateColors.TextMuted, fontSize = 10.sp)
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onCreateCollection(title, desc)
+                        onCreateCollection(title, desc, selectedIds.toList())
                         showCreateDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
-                ) { Text("Create") }
+                ) { Text("Create (${selectedIds.size})") }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
@@ -808,14 +888,16 @@ fun CollectionDetailScreen(
     onBack: () -> Unit,
     onShare: () -> Unit,
     onOpenWidget: (String) -> Unit,
+    onUpdateWidgets: ((String, List<String>) -> Unit)? = null,
     onDeleteCollection: ((String) -> Unit)? = null
 ) {
     val start = parseHexColor(collection.backdropStartHex, SlateColors.MeshIndigo)
     val mid = parseHexColor(collection.backdropMidHex, SlateColors.MeshSlate)
     val end = parseHexColor(collection.backdropEndHex, SlateColors.MeshTeal)
-    val colWidgets = collection.widgetIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }.ifEmpty { widgets }
+    val colWidgets = collection.widgetIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }
     val heroWidgets = collection.featuredHeroIds.mapNotNull { id -> widgets.find { it.manifest.id == id } }.ifEmpty { colWidgets.take(3) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showManagePicker by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -900,6 +982,11 @@ fun CollectionDetailScreen(
                             Icon(Icons.Rounded.ChevronLeft, "Back", tint = Color.White)
                         }
                         Row {
+                            if (collection.id != "col-your-created" && onUpdateWidgets != null) {
+                                IconButton(onClick = { showManagePicker = true }) {
+                                    Icon(Icons.Rounded.Edit, "Manage widgets", tint = Color.White)
+                                }
+                            }
                             if (collection.isUserCreated && onDeleteCollection != null) {
                                 IconButton(onClick = { confirmDelete = true }) {
                                     Icon(Icons.Rounded.DeleteOutline, "Delete collection", tint = SlateColors.ErrorRed)
@@ -989,6 +1076,75 @@ fun CollectionDetailScreen(
         }
     }
 
+    if (showManagePicker && onUpdateWidgets != null) {
+        var pickerQuery by remember { mutableStateOf("") }
+        var selectedIds by remember(collection.widgetIds) { mutableStateOf(collection.widgetIds.toSet()) }
+        val filteredChoices = remember(widgets, pickerQuery) {
+            widgets.filter {
+                pickerQuery.isBlank() ||
+                    it.manifest.name.contains(pickerQuery, ignoreCase = true) ||
+                    it.manifest.category.contains(pickerQuery, ignoreCase = true)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showManagePicker = false },
+            containerColor = SlateColors.SurfaceSheet,
+            title = { Text("Manage widgets (${selectedIds.size})", color = SlateColors.TextPrimary) },
+            text = {
+                Column(
+                    modifier = Modifier.height(320.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = pickerQuery,
+                        onValueChange = { pickerQuery = it },
+                        placeholder = { Text("Search widgets…") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    filteredChoices.take(30).forEach { w ->
+                        val checked = w.manifest.id in selectedIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (checked) SlateColors.AccentLavenderSoft else SlateColors.SurfaceCard)
+                                .clickable {
+                                    selectedIds = if (checked) selectedIds - w.manifest.id else selectedIds + w.manifest.id
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                null,
+                                tint = if (checked) SlateColors.AccentLavender else SlateColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(w.manifest.name, color = SlateColors.TextPrimary, fontSize = 13.sp, maxLines = 1)
+                                Text(w.manifest.category, color = SlateColors.TextMuted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUpdateWidgets(collection.id, selectedIds.toList())
+                        showManagePicker = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showManagePicker = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (confirmDelete && onDeleteCollection != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -1016,33 +1172,19 @@ fun ProfileScreen(
     displayName: String,
     userHandle: String,
     creatorBio: String,
-    darkMode: Boolean,
-    tempUnit: String,
-    timeFormat: String,
-    weekStarts: String,
-    distanceUnit: String,
-    aiProvider: String,
-    hasAiKey: Boolean,
     widgetCount: Int,
     collectionCount: Int,
     remixCount: Int,
     liveCount: Int,
-    onUpdateProfile: (String, String, String) -> Unit,
-    onToggleDarkMode: (Boolean) -> Unit,
-    onUpdateUnits: (String, String, String, String) -> Unit,
-    onOpenSettings: () -> Unit,
-    onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
-    var showEditProfile by remember { mutableStateOf(false) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SlateColors.BgCanvas)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1062,75 +1204,65 @@ fun ProfileScreen(
             }
         }
 
-        // Sleek compact profile header + slim single-row stats bar
+        // Pure, calm creator profile card (all Edit, Backup/Restore, Theme, Units & AI live in Settings)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.linearGradient(
                         listOf(Color(0xFF282F42), SlateColors.SurfaceCard)
                     )
                 )
-                .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .border(1.dp, SlateColors.AccentLavender.copy(alpha = 0.24f), RoundedCornerShape(24.dp))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(58.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.sweepGradient(
-                                listOf(SlateColors.AccentLavender, SlateColors.AccentLime, SlateColors.AccentSky, SlateColors.AccentLavender)
-                            )
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.sweepGradient(
+                            listOf(SlateColors.AccentLavender, SlateColors.AccentLime, SlateColors.AccentSky, SlateColors.AccentLavender)
                         )
-                        .padding(2.5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = com.slate.widgets.R.drawable.avatar_anime_creator),
-                        contentDescription = displayName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
                     )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(displayName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(userHandle, color = SlateColors.AccentLavender, fontFamily = SlateMonoFont, fontSize = 12.sp)
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(SlateColors.SuccessTint)
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(SlateColors.SuccessGreen))
-                            Text("Offline", color = SlateColors.SuccessGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
+                    .padding(3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = com.slate.widgets.R.drawable.avatar_anime_creator),
+                    contentDescription = displayName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(displayName, color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(userHandle, color = SlateColors.AccentLavender, fontFamily = SlateMonoFont, fontSize = 12.sp)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(SlateColors.SuccessTint)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(SlateColors.SuccessGreen))
+                        Text("Local · Offline", color = SlateColors.SuccessGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                        .clickable { showEditProfile = true }
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                ) {
-                    Text("Edit", color = SlateColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
             }
-
-            // Hairline divider + slim 4-stat horizontal bar
+            Text(
+                creatorBio,
+                color = SlateColors.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 InlineStat("Widgets", "$widgetCount", SlateColors.AccentLavender)
@@ -1140,169 +1272,12 @@ fun ProfileScreen(
             }
         }
 
-        // Quick Preferences Card (real working inline toggles!)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("QUICK PREFERENCES", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("Slate Dark Theme", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
-                    Text(if (darkMode) "LCD-tuned charcoal slate" else "Crisp daylight light mode", color = SlateColors.TextSecondary, fontSize = 11.sp)
-                }
-                Switch(checked = darkMode, onCheckedChange = onToggleDarkMode)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(SlateColors.BorderSubtle.copy(alpha = 0.55f)))
-            QuickUnitRow("Temperature", listOf("°C", "°F"), tempUnit) {
-                onUpdateUnits(it, timeFormat, weekStarts, distanceUnit)
-            }
-            QuickUnitRow("Clock format", listOf("12h", "24h"), timeFormat) {
-                onUpdateUnits(tempUnit, it, weekStarts, distanceUnit)
-            }
-            QuickUnitRow("Distance", listOf("km", "mi"), distanceUnit) {
-                onUpdateUnits(tempUnit, timeFormat, weekStarts, it)
-            }
-        }
-
-        // Backup & restore row
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("WORKSPACE BACKUP", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onExportBackup,
-                    modifier = Modifier.weight(1f).height(44.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SlateColors.AccentLavender,
-                        contentColor = SlateColors.OnLavender
-                    )
-                ) {
-                    Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Backup", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                OutlinedButton(
-                    onClick = onImportBackup,
-                    modifier = Modifier.weight(1f).height(44.dp),
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Restore", fontSize = 13.sp)
-                }
-            }
-        }
-
-        // About Creator card (replaces redundant Settings rows)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("ABOUT CREATOR", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                Text(
-                    "Edit",
-                    color = SlateColors.AccentLavender,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { showEditProfile = true }
-                )
-            }
-            Text(creatorBio, color = SlateColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Slate Personal Studio · Local-first · Zero login · Zero paywall",
-                color = SlateColors.TextMuted,
-                fontSize = 11.sp
-            )
-        }
-
-        // Single dedicated AI Provider & Keystore Vault entry
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(SlateColors.SurfaceCard)
-                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
-        ) {
-            AccountActionRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = "AI Provider · ${aiProvider.replaceFirstChar { it.uppercaseChar() }}",
-                subtitle = if (hasAiKey) "API key saved encrypted in Keystore" else "Full spec prompt mode · Add optional key",
-                onClick = onOpenSettings
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-    }
-
-    if (showEditProfile) {
-        var nameInput by remember { mutableStateOf(displayName) }
-        var handleInput by remember { mutableStateOf(userHandle.removePrefix("@")) }
-        var bioInput by remember { mutableStateOf(creatorBio) }
-        AlertDialog(
-            onDismissRequest = { showEditProfile = false },
-            containerColor = SlateColors.SurfaceSheet,
-            title = { Text("Edit creator profile", color = SlateColors.TextPrimary) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        label = { Text("Display name") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = handleInput,
-                        onValueChange = { handleInput = it.replace(" ", "").lowercase() },
-                        label = { Text("Handle") },
-                        prefix = { Text("@", color = SlateColors.TextMuted) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = bioInput,
-                        onValueChange = { bioInput = it },
-                        label = { Text("About / Bio") },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onUpdateProfile(nameInput, handleInput, bioInput)
-                        showEditProfile = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditProfile = false }) { Text("Cancel") }
-            }
+        Text(
+            "Edit profile, Backup/Restore, Theme, Units & AI keys are inside Settings (top right).",
+            color = SlateColors.TextMuted,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
         )
     }
 }

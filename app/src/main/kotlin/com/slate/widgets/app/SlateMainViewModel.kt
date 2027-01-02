@@ -367,22 +367,33 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
         }
     }
 
-    fun createCollection(title: String, description: String) {
+    fun createCollection(title: String, description: String, selectedWidgetIds: List<String> = emptyList()) {
         val cleanTitle = title.trim().ifBlank { "My Collection" }
-        val heroIds = allWidgets.value.take(3).map { it.manifest.id }
+        val chosen = selectedWidgetIds.distinct().ifEmpty { allWidgets.value.take(3).map { it.manifest.id } }
         val col = SlateCollection(
             id = "col-${UUID.randomUUID().toString().take(8)}",
             title = cleanTitle,
             description = description.trim().ifBlank { "Personal widget set curated in Slate." },
-            creatorName = "You",
-            creatorHandle = "",
+            creatorName = preferences.value.displayName.ifBlank { "You" },
+            creatorHandle = preferences.value.userHandle,
             visibility = "private",
-            featuredHeroIds = heroIds,
-            widgetIds = heroIds,
+            featuredHeroIds = chosen.take(3),
+            widgetIds = chosen,
             isUserCreated = true
         )
         saveCollection(col)
-        showMessage("Created collection \"$cleanTitle\"")
+        showMessage("Created \"$cleanTitle\" (${chosen.size} widgets)")
+    }
+
+    fun updateCollectionWidgets(collectionId: String, widgetIds: List<String>) {
+        val current = getCollection(collectionId) ?: return
+        val clean = widgetIds.distinct()
+        val updated = current.copy(
+            widgetIds = clean,
+            featuredHeroIds = clean.take(3)
+        )
+        saveCollection(updated)
+        showMessage("Updated \"${updated.title}\" (${clean.size} widgets)")
     }
 
     fun deleteCollection(collectionId: String) {
@@ -525,6 +536,14 @@ class SlateMainViewModel(app: SlateApplication) : AndroidViewModel(app) {
             prefsStore.updateProfile(name, handle, bio)
             showMessage("Profile saved locally")
         }
+    }
+
+    fun persistDraftHomePrompt(prompt: String) {
+        viewModelScope.launch { prefsStore.saveDraftHomePrompt(prompt) }
+    }
+
+    fun rememberLastEditedWidget(widgetId: String) {
+        viewModelScope.launch { prefsStore.setLastEditedWidgetId(widgetId) }
     }
 
     fun setHideCodeReference(hide: Boolean) {

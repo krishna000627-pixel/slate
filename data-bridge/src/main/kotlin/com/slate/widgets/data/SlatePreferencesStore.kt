@@ -29,6 +29,8 @@ class SlatePreferencesStore(private val context: Context) {
         val DISPLAY_NAME = stringPreferencesKey("display_name")
         val USER_HANDLE = stringPreferencesKey("user_handle")
         val CREATOR_BIO = stringPreferencesKey("creator_bio")
+        val DRAFT_HOME_PROMPT = stringPreferencesKey("draft_home_prompt")
+        val LAST_EDITED_WIDGET_ID = stringPreferencesKey("last_edited_widget_id")
     }
 
     val preferences: Flow<UserPreferences> = context.slateDataStore.data.map { p ->
@@ -46,7 +48,9 @@ class SlatePreferencesStore(private val context: Context) {
             aiBaseUrl = p[Keys.AI_BASE_URL] ?: "",
             displayName = p[Keys.DISPLAY_NAME] ?: "Slate Creator",
             userHandle = p[Keys.USER_HANDLE] ?: "@creator",
-            creatorBio = p[Keys.CREATOR_BIO] ?: "Crafting custom LCD-tuned Android widgets with Slate."
+            creatorBio = p[Keys.CREATOR_BIO] ?: "Crafting custom LCD-tuned Android widgets with Slate.",
+            draftHomePrompt = p[Keys.DRAFT_HOME_PROMPT] ?: "",
+            lastEditedWidgetId = p[Keys.LAST_EDITED_WIDGET_ID] ?: ""
         )
     }
 
@@ -92,5 +96,13 @@ class SlatePreferencesStore(private val context: Context) {
                 it[Keys.CREATOR_BIO] = creatorBio.trim()
             }
         }
+    }
+
+    suspend fun saveDraftHomePrompt(prompt: String) {
+        context.slateDataStore.edit { it[Keys.DRAFT_HOME_PROMPT] = prompt }
+    }
+
+    suspend fun setLastEditedWidgetId(id: String) {
+        context.slateDataStore.edit { it[Keys.LAST_EDITED_WIDGET_ID] = id }
     }
 }

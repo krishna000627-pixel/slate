@@ -132,12 +132,23 @@ private fun SlateAppRoot(
     }
     var backStack by remember { mutableStateOf(listOf<MainRoute>()) }
     var selectedTab by remember { mutableStateOf(BottomNavTab.HOME) }
-    var promptText by remember { mutableStateOf("") }
+    var promptText by remember { mutableStateOf(prefs.draftHomePrompt) }
+
+    // Persist Home prompt text locally so background app kills never lose typed prompts
+    LaunchedEffect(promptText) {
+        kotlinx.coroutines.delay(500L)
+        vm.persistDraftHomePrompt(promptText)
+    }
 
     fun navigateTo(next: MainRoute) {
         if (next != route) {
             backStack = (backStack + route).takeLast(12)
             route = next
+        }
+        when (next) {
+            is MainRoute.VisualEditor -> vm.rememberLastEditedWidget(next.widgetId)
+            is MainRoute.CodeEditor -> vm.rememberLastEditedWidget(next.widgetId)
+            else -> Unit
         }
     }
 
@@ -306,7 +317,9 @@ private fun SlateAppRoot(
                         },
                         onOpenWidget = { id -> navigateTo(MainRoute.WidgetDetail(id)) },
                         onQuickAdd = { w -> pendingPermissionReview = w to w.manifest.defaultSize },
-                        onToggleFavorite = vm::toggleFavorite
+                        onToggleFavorite = vm::toggleFavorite,
+                        resumeWidget = prefs.lastEditedWidgetId.takeIf { it.isNotBlank() }?.let { vm.getWidget(it) },
+                        onResumeDraft = { id -> navigateTo(MainRoute.VisualEditor(id)) }
                     )
 
                     MainRoute.Explore -> ExploreScreen(
@@ -330,28 +343,16 @@ private fun SlateAppRoot(
                         displayName = prefs.displayName,
                         userHandle = prefs.userHandle,
                         creatorBio = prefs.creatorBio,
-                        darkMode = prefs.darkMode,
-                        tempUnit = prefs.tempUnit,
-                        timeFormat = prefs.timeFormat,
-                        weekStarts = prefs.weekStarts,
-                        distanceUnit = prefs.distanceUnit,
-                        aiProvider = prefs.aiProvider,
-                        hasAiKey = vm.hasApiKey(prefs.aiProvider),
                         widgetCount = widgets.size,
                         collectionCount = collections.size,
                         remixCount = widgets.count { it.manifest.name.contains("Remix", ignoreCase = true) },
                         liveCount = liveCount,
-                        onUpdateProfile = vm::updateProfile,
-                        onToggleDarkMode = vm::setDarkMode,
-                        onUpdateUnits = vm::updateUnits,
-                        onOpenSettings = { navigateTo(MainRoute.Settings) },
-                        onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
-                        onImportBackup = { importLauncher.launch(arrayOf("*/*")) }
+                        onOpenSettings = { navigateTo(MainRoute.Settings) }
                     )
 
                     is MainRoute.CollectionDetail -> {
                         val col = if (r.collectionId == "col-your-created") {
-                            val mine = widgets.filter { !it.manifest.id.startsWith("starter-") }
+                            val mine = widgets.filter { it.manifest.id !in SlateStarterCatalog.builtInIds }
                             com.slate.widgets.model.SlateCollection(
                                 id = "col-your-created",
                                 title = "Your Created",
@@ -377,6 +378,7 @@ private fun SlateAppRoot(
                             onBack = { popBack() },
                             onShare = { vm.showMessage("Copied share link for ${col.title}") },
                             onOpenWidget = { id -> navigateTo(MainRoute.WidgetDetail(id)) },
+                            onUpdateWidgets = vm::updateCollectionWidgets,
                             onDeleteCollection = { id ->
                                 vm.deleteCollection(id)
                                 popBack()
@@ -415,7 +417,12 @@ private fun SlateAppRoot(
                             },
                             onSave = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Visual save")
+                                vm.rememberLastEditedWidget(updated.manifest.id)
                                 vm.showMessage("Saved ${updated.manifest.name}")
+                            },
+                            onAutoSave = { updated ->
+                                vm.saveDraft(updated, recordVersion = false)
+                                vm.rememberLastEditedWidget(updated.manifest.id)
                             },
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
@@ -438,7 +445,12 @@ private fun SlateAppRoot(
                             onOpenReference = { showCodeRef = true },
                             onSave = { updated ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Code save")
+                                vm.rememberLastEditedWidget(updated.manifest.id)
                                 vm.showMessage("Saved ${updated.manifest.name}")
+                            },
+                            onAutoSave = { updated ->
+                                vm.saveDraft(updated, recordVersion = false)
+                                vm.rememberLastEditedWidget(updated.manifest.id)
                             },
                             onPin = { updated, sizeKey ->
                                 vm.saveDraft(updated, recordVersion = true, versionLabel = "Pinned")
@@ -452,6 +464,9 @@ private fun SlateAppRoot(
                         prefs = prefs,
                         hasKey = vm.hasApiKey(prefs.aiProvider),
                         onBack = { popBack() },
+                        onUpdateProfile = vm::updateProfile,
+                        onExportBackup = { backupLauncher.launch("workspace${BrandConfig.BACKUP_EXT}") },
+                        onImportBackup = { importLauncher.launch(arrayOf("*/*")) },
                         onToggleDarkMode = vm::setDarkMode,
                         onUpdateUnits = vm::updateUnits,
                         onSaveAi = vm::saveAiSettings

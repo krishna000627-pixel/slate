@@ -147,7 +147,9 @@ data class UserPreferences(
     val aiBaseUrl: String = "",
     val displayName: String = "Slate Creator",
     val userHandle: String = "@creator",
-    val creatorBio: String = "Crafting custom LCD-tuned Android widgets with Slate."
+    val creatorBio: String = "Crafting custom LCD-tuned Android widgets with Slate.",
+    val draftHomePrompt: String = "",
+    val lastEditedWidgetId: String = ""
 )
 
 data class DiffLine(

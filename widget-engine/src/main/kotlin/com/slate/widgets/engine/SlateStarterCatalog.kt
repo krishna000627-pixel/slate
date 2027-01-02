@@ -2600,4 +2600,7 @@ object SlateStarterCatalog {
     )
 
     val presets: List<SlateWidgetPackage> get() = starters
+
+    /** Exact set of every built-in catalog ID (starter-* and w-*) so Your Created stays accurate. */
+    val builtInIds: Set<String> by lazy { starters.map { it.manifest.id }.toSet() }
 }

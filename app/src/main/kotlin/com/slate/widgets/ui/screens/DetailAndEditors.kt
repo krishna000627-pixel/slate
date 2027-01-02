@@ -386,6 +386,7 @@ fun VisualEditorScreen(
     onBack: () -> Unit,
     onSwitchToCode: (SlateWidgetPackage) -> Unit,
     onSave: (SlateWidgetPackage) -> Unit,
+    onAutoSave: (SlateWidgetPackage) -> Unit = {},
     onPin: (SlateWidgetPackage, String) -> Unit,
     onPreviewAction: (String) -> Unit
 ) {
@@ -411,6 +412,15 @@ fun VisualEditorScreen(
         draft.js != lastSaved.js ||
         draft.manifest.name != lastSaved.manifest.name ||
         draft.manifest.accentHex != lastSaved.manifest.accentHex
+
+    // Auto-save draft silently after 1.2s so Android killing the app never loses edits
+    androidx.compose.runtime.LaunchedEffect(draft) {
+        if (isDirty) {
+            kotlinx.coroutines.delay(1200L)
+            onAutoSave(draft)
+            lastSaved = draft
+        }
+    }
 
     fun pushEdit(next: SlateWidgetPackage) {
         undoStack = (undoStack + draft).takeLast(25)
@@ -976,6 +986,7 @@ fun CodeEditorScreen(
     onSwitchToVisual: (SlateWidgetPackage) -> Unit,
     onOpenReference: () -> Unit,
     onSave: (SlateWidgetPackage) -> Unit,
+    onAutoSave: (SlateWidgetPackage) -> Unit = {},
     onPin: (SlateWidgetPackage, String) -> Unit,
     onPreviewAction: (String) -> Unit
 ) {
@@ -1005,6 +1016,14 @@ fun CodeEditorScreen(
     val lintIssues = remember(draft) { SlateLinter.lint(draft) }
     val isDirty = draft.html != lastSaved.html || draft.css != lastSaved.css ||
         draft.js != lastSaved.js || draft.inputValues != lastSaved.inputValues
+
+    androidx.compose.runtime.LaunchedEffect(draft) {
+        if (isDirty) {
+            kotlinx.coroutines.delay(1200L)
+            onAutoSave(draft)
+            lastSaved = draft
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1449,6 +1468,9 @@ fun SettingsScreen(
     prefs: UserPreferences,
     hasKey: Boolean,
     onBack: () -> Unit,
+    onUpdateProfile: (String, String, String) -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onUpdateUnits: (String, String, String, String) -> Unit,
     onSaveAi: (String, String, String, String) -> Unit
@@ -1457,6 +1479,9 @@ fun SettingsScreen(
     var model by remember { mutableStateOf(prefs.aiModel) }
     var baseUrl by remember { mutableStateOf(prefs.aiBaseUrl) }
     var apiKey by remember { mutableStateOf("") }
+    var nameInput by remember(prefs.displayName) { mutableStateOf(prefs.displayName) }
+    var handleInput by remember(prefs.userHandle) { mutableStateOf(prefs.userHandle.removePrefix("@")) }
+    var bioInput by remember(prefs.creatorBio) { mutableStateOf(prefs.creatorBio) }
 
     Column(
         modifier = Modifier
@@ -1469,6 +1494,55 @@ fun SettingsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, "Back", tint = SlateColors.TextPrimary) }
             Text("Settings", color = SlateColors.TextPrimary, style = MaterialTheme.typography.headlineMedium)
+        }
+
+        // Creator Profile (moved from Account for clean separation)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Creator Profile", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text("Display name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = handleInput, onValueChange = { handleInput = it.replace(" ", "").lowercase() }, label = { Text("Handle") }, prefix = { Text("@", color = SlateColors.TextMuted) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = bioInput, onValueChange = { bioInput = it }, label = { Text("About / Bio") }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+            Button(
+                onClick = { onUpdateProfile(nameInput, handleInput, bioInput) },
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+            ) { Text("Save Profile", fontWeight = FontWeight.Bold) }
+        }
+
+        // Workspace Backup & Restore (moved from Account)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SlateColors.SurfaceCard)
+                .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Workspace Backup", color = SlateColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
+            Text("Save or restore all widgets & collections as a .slate-backup.zip file (API keys stay safe on phone).", color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onExportBackup,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateColors.AccentLavender, contentColor = SlateColors.OnLavender)
+                ) { Text("Backup", fontWeight = FontWeight.Bold) }
+                OutlinedButton(
+                    onClick = onImportBackup,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(999.dp)
+                ) { Text("Restore") }
+            }
         }
 
         Column(
