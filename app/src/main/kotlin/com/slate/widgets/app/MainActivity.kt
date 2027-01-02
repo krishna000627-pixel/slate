@@ -59,6 +59,7 @@ import com.slate.widgets.ui.sheets.NewWidgetSheet
 import com.slate.widgets.ui.sheets.PresetPickerSheet
 import com.slate.widgets.ui.sheets.QrScannerDialog
 import com.slate.widgets.ui.sheets.SendToAiSheet
+import com.slate.widgets.ui.sheets.WidgetSetupSheet
 import com.slate.widgets.ui.theme.SlateColors
 import com.slate.widgets.ui.theme.SlateTheme
 
@@ -134,6 +135,7 @@ private fun SlateAppRoot(
     var showPresetPicker by remember { mutableStateOf(false) }
     var showCodeRef by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
+    var pendingSetupWidget by remember { mutableStateOf<Pair<com.slate.widgets.model.SlateWidgetPackage, String>?>(null) }
 
     val snackbarHost = remember { SnackbarHostState() }
 
@@ -227,15 +229,18 @@ private fun SlateAppRoot(
                         },
                         onOpenSendToAi = { showSendToAiSheet = true },
                         onOpenQr = { showQrScanner = true },
+                        onOpenExplore = { selectedTab = BottomNavTab.EXPLORE; route = MainRoute.Explore },
+                        onOpenCollections = { selectedTab = BottomNavTab.COLLECTIONS; route = MainRoute.Collections },
+                        onOpenCreate = { showNewWidgetSheet = true },
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
-                        onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) }
+                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize }
                     )
 
                     MainRoute.Explore -> ExploreScreen(
                         widgets = widgets,
                         snapshot = snapshot,
                         onOpenWidget = { id -> route = MainRoute.WidgetDetail(id) },
-                        onQuickAdd = { w -> vm.pinToHomeScreen(context, w, w.manifest.defaultSize) },
+                        onQuickAdd = { w -> pendingSetupWidget = w to w.manifest.defaultSize },
                         onOpenQr = { showQrScanner = true }
                     )
 
@@ -287,7 +292,7 @@ private fun SlateAppRoot(
                                 val remixed = vm.remixWidget(w)
                                 route = MainRoute.VisualEditor(remixed.manifest.id)
                             },
-                            onAddToHome = { sizeKey -> vm.pinToHomeScreen(context, w, sizeKey) }
+                            onAddToHome = { sizeKey -> pendingSetupWidget = w to sizeKey }
                         )
                     }
 
@@ -408,6 +413,18 @@ private fun SlateAppRoot(
                 onDismiss = { showCodeRef = false },
                 onInsertSnippet = { snippet -> vm.showMessage("Copied: $snippet") },
                 onDontShowAgain = vm::setHideCodeReference
+            )
+        }
+
+        pendingSetupWidget?.let { (setupPkg, setupSize) ->
+            WidgetSetupSheet(
+                widget = setupPkg,
+                sizeKey = setupSize,
+                onDismiss = { pendingSetupWidget = null },
+                onAddToHome = { configuredPkg, chosenSize ->
+                    vm.saveDraft(configuredPkg, recordVersion = true, versionLabel = "Configured")
+                    vm.pinToHomeScreen(context, configuredPkg, chosenSize)
+                }
             )
         }
 

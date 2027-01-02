@@ -92,6 +92,8 @@ import androidx.compose.ui.unit.sp
 import com.slate.widgets.model.DiffLine
 import com.slate.widgets.model.DiffLineType
 import com.slate.widgets.model.UserPreferences
+import com.slate.widgets.ui.components.AiBrand
+import com.slate.widgets.ui.components.AiBrandBadge
 import com.slate.widgets.ui.components.InlineDiffCard
 import com.slate.widgets.ui.components.SlateLogoMark
 import com.slate.widgets.ui.theme.SlateColors
@@ -432,18 +434,10 @@ private fun AiFlowStep(onContinue: () -> Unit) {
             // Step 1
             FlowStepCard("1", "Ask any AI", badge = "1 tap") {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("Claude" to Color(0xFFDF8C59), "ChatGPT" to Color(0xFF4ADE80), "Gemini" to SlateColors.AccentLavender, "Local AI" to SlateColors.AccentSky).forEach { (name, col) ->
+                    AiBrand.entries.forEach { brand ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(col.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.AutoAwesome, null, tint = col, modifier = Modifier.size(20.dp))
-                            }
-                            Text(name, color = SlateColors.TextSecondary, fontSize = 11.sp)
+                            AiBrandBadge(brand = brand, size = 44.dp, circular = false, showBorder = true)
+                            Text(brand.label, color = SlateColors.TextSecondary, fontSize = 11.sp)
                         }
                     }
                 }

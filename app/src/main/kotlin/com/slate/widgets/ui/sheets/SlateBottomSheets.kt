@@ -65,6 +65,9 @@ import com.slate.widgets.data.SlateAiSpecGenerator
 import com.slate.widgets.data.SlateTokenEngine
 import com.slate.widgets.model.SlateWidgetPackage
 import com.slate.widgets.model.WidgetSize
+import com.slate.widgets.ui.components.AiBrand
+import com.slate.widgets.ui.components.AiBrandBadge
+import com.slate.widgets.ui.components.AiBrandStackRow
 import com.slate.widgets.ui.components.SizeSelectorRow
 import com.slate.widgets.ui.components.SlateWidgetPreview
 import com.slate.widgets.ui.theme.SlateColors
@@ -104,10 +107,11 @@ fun NewWidgetSheet(
                 title = "Describe it",
                 subtitle = "Turn a prompt into a widget with any AI",
                 badge = "Free · Instant",
-                tags = listOf("Gemini", "Claude", "ChatGPT", "Local"),
+                tags = listOf("Claude", "ChatGPT", "Gemini", "Any AI"),
                 accent = SlateColors.AccentLavender,
                 tintBg = Color(0xFF231F36),
                 icon = Icons.Rounded.Edit,
+                showAiIcons = true,
                 onClick = { onDismiss(); onDescribeIt() }
             )
             CreateOptionCard(
@@ -157,6 +161,7 @@ private fun CreateOptionCard(
     accent: Color,
     tintBg: Color,
     icon: ImageVector,
+    showAiIcons: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
@@ -192,15 +197,19 @@ private fun CreateOptionCard(
                 }
             }
             Text(subtitle, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tags.forEach { tag ->
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.Black.copy(alpha = 0.26f))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Text(tag, color = SlateColors.TextSecondary, fontSize = 10.sp)
+            if (showAiIcons) {
+                AiBrandStackRow(size = 24.dp, overlap = (-4).dp, modifier = Modifier.padding(top = 2.dp))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tags.forEach { tag ->
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.Black.copy(alpha = 0.26f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(tag, color = SlateColors.TextSecondary, fontSize = 10.sp)
+                        }
                     }
                 }
             }
@@ -344,25 +353,25 @@ fun SendToAiSheet(
                 SizeSelectorRow(listOf("2x2", "4x2", "4x4"), sizeKey, onSelect = { sizeKey = it })
             }
 
-            // 2x2 link-based launcher grid (direct URL prefill + clipboard backup)
+            // 2x2 link-based launcher grid (distinct brand marks + direct URL prefill + clipboard backup)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AiAppTile("Claude", "Prefills via link", Color(0xFFDF8C59), Modifier.weight(1f)) {
+                AiAppTile(AiBrand.CLAUDE, "Prefills prompt", Modifier.weight(1f)) {
                     openAiWithLink(context, "https://claude.ai/new?q=", promptText)
                     onCopied("Opened Claude with prompt (also copied)")
                 }
-                AiAppTile("ChatGPT", "Prefills via link", Color(0xFF4ADE80), Modifier.weight(1f)) {
+                AiAppTile(AiBrand.CHATGPT, "Prefills prompt", Modifier.weight(1f)) {
                     openAiWithLink(context, "https://chatgpt.com/?q=", promptText)
                     onCopied("Opened ChatGPT with prompt (also copied)")
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AiAppTile("Gemini", "Prefills via link", SlateColors.AccentLavender, Modifier.weight(1f)) {
-                    openAiWithLink(context, "https://gemini.google.com/app?q=", promptText)
-                    onCopied("Opened Gemini with prompt (also copied)")
+                AiAppTile(AiBrand.GEMINI, "Copy & open", Modifier.weight(1f)) {
+                    openAiWithLink(context, "https://gemini.google.com/app", promptText, appendQuery = false)
+                    onCopied("Copied prompt & opened Gemini")
                 }
-                AiAppTile("Perplexity", "Prefills via link", SlateColors.AccentSky, Modifier.weight(1f)) {
-                    openAiWithLink(context, "https://www.perplexity.ai/search?q=", promptText)
-                    onCopied("Opened Perplexity with prompt (also copied)")
+                AiAppTile(AiBrand.LOCAL, "Copy & share", Modifier.weight(1f)) {
+                    sharePrompt(context, promptText)
+                    onCopied("Copied prompt & opened share sheet")
                 }
             }
 
@@ -397,7 +406,7 @@ fun SendToAiSheet(
 }
 
 @Composable
-private fun AiAppTile(name: String, subtitle: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun AiAppTile(brand: AiBrand, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -408,14 +417,9 @@ private fun AiAppTile(name: String, subtitle: String, color: Color, modifier: Mo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = color, modifier = Modifier.size(18.dp))
-        }
+        AiBrandBadge(brand = brand, size = 36.dp, circular = false, showBorder = true)
         Column {
-            Text(name, color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+            Text(brand.label, color = SlateColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
             Text(subtitle, color = SlateColors.TextMuted, fontSize = 10.sp)
         }
     }
@@ -580,11 +584,20 @@ private fun sharePrompt(context: Context, text: String) {
 }
 
 
-private fun openAiWithLink(context: android.content.Context, baseUrl: String, prompt: String) {
+private fun openAiWithLink(
+    context: android.content.Context,
+    baseUrl: String,
+    prompt: String,
+    appendQuery: Boolean = true
+) {
     copyAndToast(context, prompt)
     runCatching {
-        val encoded = java.net.URLEncoder.encode(prompt, "UTF-8")
-        val uri = android.net.Uri.parse(baseUrl + encoded)
+        val url = if (appendQuery) {
+            baseUrl + java.net.URLEncoder.encode(prompt, "UTF-8")
+        } else {
+            baseUrl
+        }
+        val uri = android.net.Uri.parse(url)
         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         }

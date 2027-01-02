@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -42,11 +43,14 @@ import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -80,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import com.slate.widgets.data.SlateTokenEngine
 import com.slate.widgets.model.SlateCollection
 import com.slate.widgets.model.SlateWidgetPackage
+import com.slate.widgets.ui.components.AiBrandStackRow
 import com.slate.widgets.ui.components.CollectionCollageCard
 import com.slate.widgets.ui.components.FilterChipRow
 import com.slate.widgets.ui.components.MeshBackdrop
@@ -102,10 +107,51 @@ fun HomeScreen(
     onSubmitPrompt: (String) -> Unit,
     onOpenSendToAi: () -> Unit,
     onOpenQr: () -> Unit,
+    onOpenExplore: () -> Unit,
+    onOpenCollections: () -> Unit,
+    onOpenCreate: () -> Unit,
     onOpenWidget: (String) -> Unit,
     onQuickAdd: (SlateWidgetPackage) -> Unit
 ) {
     var showStarters by remember { mutableStateOf(true) }
+    var showChecklist by remember { mutableStateOf(true) }
+    var typedHint by remember { mutableStateOf("") }
+    var showCursor by remember { mutableStateOf(true) }
+
+    // Cycling typewriter + backspace delete effect matching concept screenshots
+    val samplePrompts = remember {
+        listOf(
+            "Minimal widget with my daily 10 task todo list.",
+            "An interactive pet that reacts to my touch.",
+            "A retro pixel weather & battery dashboard.",
+            "A calm Pomodoro timer with deep focus stats."
+        )
+    }
+    LaunchedEffect(promptText.isEmpty()) {
+        if (promptText.isEmpty()) {
+            var idx = 0
+            while (true) {
+                val target = samplePrompts[idx % samplePrompts.size]
+                for (i in 1..target.length) {
+                    typedHint = target.substring(0, i)
+                    delay(46L)
+                }
+                delay(1500L)
+                for (i in target.length - 1 downTo 0) {
+                    typedHint = target.substring(0, i)
+                    delay(22L)
+                }
+                delay(320L)
+                idx++
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            showCursor = !showCursor
+            delay(520L)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -183,6 +229,38 @@ fun HomeScreen(
             }
         }
 
+        // Getting Started Checklist Card (no paywall / gift banner)
+        if (showChecklist) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(SlateColors.SurfaceCard)
+                        .border(1.dp, SlateColors.BorderSubtle, RoundedCornerShape(22.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("GETTING STARTED", color = SlateColors.TextMuted, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                        Text(
+                            "Hide",
+                            color = SlateColors.TextMuted,
+                            fontSize = 11.sp,
+                            modifier = Modifier.clickable { showChecklist = false }
+                        )
+                    }
+                    ChecklistStepRow("Add a widget to your Home", done = liveCount > 0, onClick = onOpenExplore)
+                    ChecklistStepRow("Explore collections", done = false, onClick = onOpenCollections)
+                    ChecklistStepRow("Try the widget maker", done = false, onClick = onOpenCreate)
+                }
+            }
+        }
+
         // Hero Prompt Card ("Describe a widget")
         item {
             Column(
@@ -224,7 +302,7 @@ fun HomeScreen(
                     decorationBox = { inner ->
                         if (promptText.isEmpty()) {
                             Text(
-                                "A retro themed At a Glance widget with greetings, time, steps count…",
+                                text = typedHint + if (showCursor) "|" else "",
                                 color = SlateColors.TextMuted,
                                 fontSize = 15.sp,
                                 lineHeight = 22.sp
@@ -246,24 +324,11 @@ fun HomeScreen(
                             .clickable(onClick = onOpenSendToAi)
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                            listOf(Color(0xFFDF8C59), Color(0xFF4ADE80), SlateColors.AccentLavender, SlateColors.AccentSky).forEach { col ->
-                                Box(
-                                    Modifier
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(SlateColors.SurfaceSheet)
-                                        .border(1.dp, col.copy(alpha = 0.7f), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Rounded.AutoAwesome, null, tint = col, modifier = Modifier.size(11.dp))
-                                }
-                            }
-                        }
+                        AiBrandStackRow(size = 22.dp, overlap = (-5).dp)
                         Text(
-                            "Free with your own AI ›",
+                            "Free with your own AI or any model ›",
                             color = SlateColors.TextSecondary,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1
@@ -860,6 +925,33 @@ private fun LocalStatTile(label: String, value: String, accent: Color, modifier:
     ) {
         Text(value, color = accent, fontFamily = SlateMonoFont, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text(label, color = SlateColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ChecklistStepRow(title: String, done: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 5.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (done) SlateColors.AccentLavender else SlateColors.TextMuted,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = title,
+            color = if (done) SlateColors.TextSecondary else SlateColors.TextPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(Icons.Rounded.ChevronRight, null, tint = SlateColors.TextMuted, modifier = Modifier.size(18.dp))
     }
 }
 
